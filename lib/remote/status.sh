@@ -1,4 +1,5 @@
 apps_dir=${GW_APPS_DIR:-/usr/jrd}
+proc_dir=${GW_PROC_DIR:-/proc}
 tab=$(printf '\t')
 
 all=0
@@ -28,7 +29,7 @@ fi
 units=''
 for service in "$@"; do units="$units td-$service.service"; done
 states=$(
-  systemctl show -p Id,LoadState,ActiveState,SubState,Result,Type,UnitFileState,ActiveEnterTimestamp $units |
+  systemctl show -p Id,LoadState,ActiveState,SubState,Result,Type,UnitFileState,ActiveEnterTimestampMonotonic $units |
     awk -F= '
       function emit() {
         if (id == "") return
@@ -46,8 +47,8 @@ states=$(
         else state = "stopped"
         since = "-"
         if (state == "running" || state == "done") {
-          split(p["ActiveEnterTimestamp"], t, " ")
-          if (t[2] != "") since = t[2] " " t[3] " " t[4]
+          # Seconds after boot; the wall clock can be years off until it is set
+          if (p["ActiveEnterTimestampMonotonic"] > 0) since = int(p["ActiveEnterTimestampMonotonic"] / 1000000)
         }
         print name "\t" state "\t" since
         id = ""; split("", p)
@@ -58,7 +59,7 @@ states=$(
     '
 )
 
-now=$(date -u +%s)
+uptime=$(cut -d. -f1 "$proc_dir/uptime")
 total=$#
 checked=0
 for service in "$@"; do
@@ -91,8 +92,8 @@ for service in "$@"; do
     since='-'
   fi
   started='-'
-  if [ "$since" != '-' ] && since_epoch=$(date -u -d "$since" +%s 2>/dev/null); then
-    started=$((now - since_epoch))
+  if [ "$since" != '-' ]; then
+    started=$((uptime - since))
     [ "$started" -ge 0 ] || started=0
   fi
 

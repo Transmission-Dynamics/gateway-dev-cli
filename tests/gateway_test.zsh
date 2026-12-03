@@ -39,10 +39,9 @@ test_status_all_and_named_services_show_hidden_ones() {
 test_status_formats_how_long_ago_a_service_started() {
   given_alias alpha td@alpha.local
   local service started
-  for service started in seconds 'Mon 2026-11-03 06:18:00 UTC' minutes 'Mon 2026-11-03 06:06:15 UTC' \
-    hours "$FIXED_NOW" days 'Fri 2026-10-30 03:13:15 UTC'; do
+  for service started in seconds 15 minutes 720 hours 72300 days 357300; do
     given_remote_service $service aaaaaaaa
-    given_remote_unit $service "ActiveEnterTimestamp=$started"
+    given_remote_unit $service "StartedAgo=$started"
   done
   run_gw status alpha
   assert_contains "$gw_stdout" 'seconds  aaaaaaaa'
@@ -50,6 +49,14 @@ test_status_formats_how_long_ago_a_service_started() {
   [[ $gw_stdout =~ 'minutes .* 12m 00s ago' ]] || fail "expected 12m 00s ago: $gw_stdout"
   [[ $gw_stdout =~ 'hours .* 20h 05m ago' ]] || fail "expected 20h 05m ago: $gw_stdout"
   [[ $gw_stdout =~ 'days .* 4d 3h ago' ]] || fail "expected 4d 3h ago: $gw_stdout"
+}
+
+test_status_times_services_from_boot_when_the_clock_was_wrong() {
+  given_alias alpha td@alpha.local
+  given_remote_service frontend aaaaaaaa
+  given_remote_unit frontend 'ActiveEnterTimestamp=Thu 2022-04-28 17:42:40 UTC' StartedAgo=23699
+  run_gw status alpha
+  [[ $gw_stdout =~ 'frontend .* 6h 34m ago' ]] || fail "expected 6h 34m ago: $gw_stdout"
 }
 
 test_status_maps_every_systemd_state() {

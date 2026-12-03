@@ -1,7 +1,6 @@
 zmodload zsh/datetime
 
 GW_BIN=$GW_REPO/bin/gw
-FIXED_NOW='Mon 2026-11-02 10:13:15 UTC'
 FIXED_NOW_PLUS_20H_05M=1793686695
 
 typeset -g gw_stdout='' gw_stderr='' gw_output='' gw_exit=0
@@ -126,12 +125,17 @@ given_remote_unit() {
   shift
   local -A properties=(
     LoadState loaded ActiveState active SubState running Type simple
-    UnitFileState enabled ActiveEnterTimestamp "$FIXED_NOW"
+    UnitFileState enabled StartedAgo 72300
   )
-  local property
+  local property uptime
   for property in "$@"; do
     properties[${property%%=*}]=${property#*=}
   done
+  # StartedAgo becomes the start time in microseconds after boot, as systemd reports it
+  [[ -f $GW_TEST_DIR/proc/uptime ]] || given_gateway_health 9000000
+  uptime=$(cut -d. -f1 "$GW_TEST_DIR/proc/uptime")
+  properties[ActiveEnterTimestampMonotonic]=$(( (uptime - properties[StartedAgo]) * 1000000 ))
+  unset 'properties[StartedAgo]'
   for property in ${(k)properties}; do
     print -r -- "$property=${properties[$property]}"
   done > "$GW_TEST_DIR/units/td-$service.service"

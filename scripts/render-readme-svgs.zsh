@@ -23,7 +23,7 @@ given_sample_service() {
   local service=$1 commit=$2 deployed_ago=$3 started_ago=$4 person=$5
   shift 5
   given_remote_service "$service" "$commit" "$(utc '%Y%m%d%H%M' "$deployed_ago")"
-  given_remote_unit "$service" "ActiveEnterTimestamp=$(utc '%a %Y-%m-%d %H:%M:%S UTC' "$started_ago")" "$@"
+  given_remote_unit "$service" "StartedAgo=$started_ago" "$@"
   [[ -n $person ]] || return 0
   print -l "name=$person" "commit=$commit" "version_mtime=$(stat -f %m "$GW_TEST_DIR/jrd/$service/version")" \
     > "$GW_TEST_DIR/jrd/$service/.gw-deployed-by"
@@ -124,6 +124,7 @@ PYTHON
 }
 
 given_alias alpha td@alpha.local
+given_gateway_health $(( 6 * 86400 + 4 * 3600 ))
 
 given_sample_service rest-api a1b2c3d4e5f60718 200 185 'Adilet Baimyrza'
 given_sample_service transceiver e5f6a7b8c9d00112 $(( 4 * 86400 + 2 * 3600 + 900 )) $(( 7 * 3600 + 40 * 60 )) ''
@@ -139,7 +140,6 @@ given_pending_task 8d41e0c5a9b2 upload
 given_pending_task 51be7c2d04fa upload
 given_pending_task 51be7c2d04fa download
 
-given_gateway_health $(( 6 * 86400 + 4 * 3600 ))
 print -r -- '0.62 0.55 0.48 1/298 41873' > "$GW_TEST_DIR/proc/loadavg"
 print -r -- $'MemTotal:        4000000 kB\nMemFree:          300000 kB\nMemAvailable:     880000 kB' > "$GW_TEST_DIR/proc/meminfo"
 export GW_TEST_CPUS=2
