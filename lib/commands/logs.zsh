@@ -2,7 +2,7 @@ gw_command logs \
   summary 'Follow the logs of services on a gateway' \
   usage '[gateway] [service...]' 'Without a service, follows the transceiver' \
   flag '-s --since <time>' 'Start from this long ago, like 30s, 10m, 2h or 1d' \
-  flag '-n --lines <count>' 'How many earlier lines to show first (default 50)' \
+  flag '-n --lines <count>' 'How many earlier lines to show first (default 50, or all of --since)' \
   flag '-N --no-follow' 'Print the lines and exit instead of following' \
   note 'Several services are merged into one stream, ordered by time. Press Ctrl+C to stop.' \
   example 'gw logs alpha' \
@@ -20,7 +20,8 @@ cmd_logs() {
     gw_flag_value --since ''
     gw_parse_duration "$REPLY" || gw_usage_error logs "Not a time like 30s, 10m, 2h or 1d: $REPLY"
     journal_options+=("--since=-${REPLY}s")
-  else
+  fi
+  if gw_has_flag --lines || ! gw_has_flag --since; then
     gw_flag_value --lines "$GW_LOGS_DEFAULT_LINES"
     [[ $REPLY == <1-> ]] || gw_usage_error logs "Not a number of lines: $REPLY"
     journal_options+=(-n "$REPLY")
@@ -32,7 +33,10 @@ cmd_logs() {
   logs_check_services "${services[@]}"
   local service
   for service in "${services[@]}"; do journal_options=(-u "td-$service.service" "${journal_options[@]}"); done
-  gw_interactive_ssh -t "$gw_gateway" "$GW_LOGS_SCRIPT" "${(@q)journal_options}"
+  local options=${(j: :)${(@q)journal_options}}
+  # show_logs.sh formats the lines; plain journalctl keeps gw logs working on a gateway without it
+  gw_interactive_ssh -t "$gw_gateway" \
+    "if [ -x $GW_LOGS_SCRIPT ]; then exec $GW_LOGS_SCRIPT $options; else exec journalctl $options; fi"
 }
 
 logs_check_services() {

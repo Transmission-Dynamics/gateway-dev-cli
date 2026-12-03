@@ -237,6 +237,7 @@ test_restart_without_services_restarts_nothing() {
   run_gw restart alpha
   assert_exit 2
   assert_contains "$gw_stderr" 'No services given, nothing restarted.'
+  assert_lacks "$gw_stderr" 'Gateway:'
   assert_equals '' "$(ssh_log)"
 }
 
@@ -269,6 +270,16 @@ test_logs_follows_the_transceiver_by_default() {
   assert_contains "$(ssh_log)" '/usr/jrd/scripts/show_logs.sh -u td-transceiver.service -n 50 -f'
 }
 
+test_logs_fall_back_to_journalctl_without_show_logs() {
+  given_alias alpha td@alpha.local
+  given_remote_unit transceiver
+  touch "$GW_TEST_DIR/no-show-logs"
+  run_gw logs alpha
+  assert_exit 0
+  assert_contains "$gw_stdout" 'journalctl stream from td@alpha.local'
+  assert_contains "$(ssh_log)" 'else exec journalctl -u td-transceiver.service -n 50 -f; fi'
+}
+
 test_logs_of_several_services_since_a_time_without_following() {
   given_alias alpha td@alpha.local
   given_remote_unit rest-api
@@ -279,6 +290,17 @@ test_logs_of_several_services_since_a_time_without_following() {
   assert_lacks "$(ssh_log)" ' -f'
   run_gw logs alpha rest-api -n 200
   assert_contains "$(ssh_log)" '-u td-rest-api.service -n 200 -f'
+}
+
+test_logs_takes_values_glued_to_short_flags_and_since_with_lines() {
+  given_alias alpha td@alpha.local
+  given_remote_unit rest-api
+  run_gw logs alpha rest-api -n200 -N
+  assert_exit 0
+  assert_contains "$(ssh_log)" '-u td-rest-api.service -n 200'
+  run_gw logs alpha rest-api -s10m -n 5 -N
+  assert_exit 0
+  assert_contains "$(ssh_log)" '-u td-rest-api.service --since=-600s -n 5'
 }
 
 test_logs_of_an_unknown_service_suggests_the_closest_one() {

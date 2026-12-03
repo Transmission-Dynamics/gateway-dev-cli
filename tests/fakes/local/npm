@@ -8,7 +8,8 @@ if [ -f "$GW_TEST_DIR/npm-pause" ]; then
   trap 'touch "$GW_TEST_DIR/npm-stopped"' EXIT
   trap 'exit 130' INT TERM
   touch "$GW_TEST_DIR/npm-paused"
-  while [ -f "$GW_TEST_DIR/npm-pause" ]; do sleep 0.1; done
+  # wait returns on Ctrl+C at once; a plain sleep can swallow it when it ends at the same moment
+  while [ -f "$GW_TEST_DIR/npm-pause" ]; do sleep 0.1 & wait $!; done
 fi
 if [ -f "$GW_TEST_DIR/npm-fails-$service" ]; then
   echo "npm ERR! build of $service failed"

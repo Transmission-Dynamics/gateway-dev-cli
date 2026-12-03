@@ -1,5 +1,7 @@
 typeset -ga GW_COMMANDS=()
 typeset -gA GW_SUMMARY=() GW_USAGE=() GW_FLAGS=() GW_NOTES=() GW_EXAMPLES=() GW_COMMAND_ALIASES=()
+# Keyed by "<command>:<flag>": every spelling maps to the long name, the long name to its <placeholder>
+typeset -gA GW_FLAG_CANONICAL=() GW_FLAG_PLACEHOLDER=()
 typeset -ga gw_arguments=() gw_flags=()
 typeset -gA gw_flag_values=()
 
@@ -16,13 +18,21 @@ gw_command() {
     case $1 in
       summary) GW_SUMMARY[$command]=$2; shift 2 ;;
       usage) GW_USAGE[$command]+=${GW_USAGE[$command]:+$'\n'}$2$'\t'$3; shift 3 ;;
-      flag) GW_FLAGS[$command]+=${GW_FLAGS[$command]:+$'\n'}$2$'\t'$3; shift 3 ;;
+      flag) gw_register_flag "$command" "$2" "$3"; shift 3 ;;
       note) GW_NOTES[$command]+=${GW_NOTES[$command]:+$'\n'}$2; shift 2 ;;
       example) GW_EXAMPLES[$command]+=${GW_EXAMPLES[$command]:+$'\n'}$2; shift 2 ;;
       alias) GW_COMMAND_ALIASES[$2]=$command; shift 2 ;;
       *) gw_die "gw_command $command: unknown key $1" ;;
     esac
   done
+}
+
+gw_register_flag() {
+  local command=$1 spec=$2 description=$3 name
+  local -a names=(${(M)${=spec}:#-*})
+  GW_FLAGS[$command]+=${GW_FLAGS[$command]:+$'\n'}$spec$'\t'$description
+  for name in "${names[@]}"; do GW_FLAG_CANONICAL[$command:$name]=${names[-1]}; done
+  GW_FLAG_PLACEHOLDER[$command:${names[-1]}]=${(M)${=spec}:#<*}
 }
 
 gw_is_command() {
@@ -101,8 +111,14 @@ gw_parse_arguments() {
         gw_command_help "$command"
         exit 0
         ;;
-      -[[:alpha:]][[:alpha:]]*)
-        set -- ${${(s::)argument[2,-1]}/#/-} "$@"
+      -[^-]?*)
+        if gw_flag_needs_value "$command" "-${argument[2]}"; then
+          gw_take_flag "$command" "-${argument[2]}" "${argument[3,-1]}" given
+        elif [[ $argument == -[[:alpha:]][[:alpha:]]* ]]; then
+          set -- ${${(s::)argument[2,-1]}/#/-} "$@"
+        else
+          gw_canonical_flag "$command" "$argument"
+        fi
         ;;
       --*=*)
         gw_take_flag "$command" "${argument%%=*}" "${argument#*=}" given
@@ -145,55 +161,20 @@ gw_flag_value() {
   REPLY=${gw_flag_values[$1]:-$2}
 }
 
-gw_flag_spec_names() {
-  print -r -- ${(M)${=1}:#-*}
-}
-
-gw_flag_spec_placeholder() {
-  print -r -- ${(M)${=1}:#<*}
-}
-
-gw_flag_spec() {
-  local command=$1 flag=$2 line
-  local -a names
-  for line in "${(@f)GW_FLAGS[$command]}"; do
-    names=($(gw_flag_spec_names "${line%%$'\t'*}"))
-    if (( ${names[(Ie)$flag]} )); then
-      REPLY=${line%%$'\t'*}
-      return 0
-    fi
-  done
-  return 1
-}
-
 gw_flag_needs_value() {
-  gw_flag_spec "$1" "$2" && [[ -n $(gw_flag_spec_placeholder "$REPLY") ]]
+  local canonical=${GW_FLAG_CANONICAL[$1:$2]:-}
+  [[ -n $canonical && -n ${GW_FLAG_PLACEHOLDER[$1:$canonical]} ]]
 }
 
 gw_flag_placeholder() {
-  gw_flag_spec "$1" "$2"
-  gw_flag_spec_placeholder "$REPLY"
-}
-
-gw_flag_names() {
-  local command=$1 line
-  for line in "${(@f)GW_FLAGS[$command]}"; do
-    [[ -z $line ]] || gw_flag_spec_names "${line%%$'\t'*}"
-  done
+  print -r -- "${GW_FLAG_PLACEHOLDER[$1:${GW_FLAG_CANONICAL[$1:$2]}]}"
 }
 
 gw_canonical_flag() {
-  local command=$1 flag=$2 line
-  local -a names
-  for line in "${(@f)GW_FLAGS[$command]}"; do
-    names=($(gw_flag_spec_names "${line%%$'\t'*}"))
-    if (( ${names[(Ie)$flag]} )); then
-      REPLY=${names[-1]}
-      return
-    fi
-  done
-  names=(${=$(gw_flag_names "$command")})
-  gw_closest_or_prefix "$flag" "${names[@]}"
+  local command=$1 flag=$2
+  REPLY=${GW_FLAG_CANONICAL[$command:$flag]:-}
+  [[ -z $REPLY ]] || return 0
+  gw_closest_or_prefix "$flag" ${${(M)${(k)GW_FLAG_CANONICAL}:#$command:*}#$command:}
   gw_usage_error "$command" "Unknown option for gw $command: $flag${REPLY:+ (did you mean $REPLY?)}"
 }
 

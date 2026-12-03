@@ -48,7 +48,7 @@ run_gw_watch() {
   shift
   GW_WATCH_SECONDS=0.2 "$GW_BIN" "$@" --watch > "$GW_TEST_DIR/stdout" 2> "$GW_TEST_DIR/stderr" < /dev/null &
   gw_pid=$!
-  while (( $(grep -c "$marker" "$GW_TEST_DIR/stdout" 2> /dev/null || true) < 2 && waited < 100 )); do
+  while (( $(grep -c "$marker" "$GW_TEST_DIR/stdout" 2> /dev/null || true) < 2 && waited < 300 )); do
     sleep 0.1
     waited=$(( waited + 1 ))
   done

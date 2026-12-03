@@ -2,7 +2,7 @@ gw_command devices \
   summary 'List devices advertising to a gateway that it can connect to' \
   usage '[gateway] [uuid...]' '' \
   flag '-s --since <time>' 'Only devices seen within this time, like 30s, 10m, 2h or 1d (default 2h)' \
-  flag '-t --type <type>' 'Only devices of this type, like SBR or MT-V2' \
+  flag '-t --type <type>' 'Only devices whose type contains this, like SBR or MT' \
   flag '-w --watch' 'Refresh every few seconds until Ctrl+C' \
   flag '-v --verbose' 'Also show the battery voltage and temperature each device reports' \
   note 'Lists the connectable adverts the transceiver recorded, newest first. Non-connectable' \
@@ -10,9 +10,10 @@ gw_command devices \
   note 'A device in a low-power mode, such as MTv2 pressure, is connectable only now and then,' \
   note 'so it can look minutes old while it is active.' \
   note 'TASKS lists the commands waiting for the device; they run the next time it connects.' \
+  note 'As on the portal devices page, a uuid or --type matches any part, ignoring case.' \
   example 'gw devices alpha' \
   example 'gw devices alpha --since 10m --type SBR' \
-  example 'gw devices alpha b2b2b2b2b2b2 --watch'
+  example 'gw devices alpha b2b2 --watch'
 
 GW_DEVICES_DEFAULT_SINCE=2h
 GW_DEVICES_WATCH_SECONDS=3
@@ -56,11 +57,19 @@ devices_fetch() {
   for line in "${(@f)gw_remote_output}"; do
     [[ -n $line ]] || continue
     fields=("${(@ps:\t:)line}")
-    if [[ -n $devices_type && ${(L)fields[2]} != ${(L)devices_type} ]]; then continue; fi
-    if (( ${#gw_arguments} > 0 && ! ${gw_arguments[(Ie)${fields[1]}]} )); then continue; fi
+    if [[ -n $devices_type && ${(L)fields[2]} != *"${(L)devices_type}"* ]]; then continue; fi
+    if (( ${#gw_arguments} > 0 )) && ! devices_uuid_wanted "${fields[1]}"; then continue; fi
     rows+=("$line")
   done
   REPLY=${(F)rows}
+}
+
+devices_uuid_wanted() {
+  local uuid=${(L)1} wanted
+  for wanted in "${gw_arguments[@]}"; do
+    if [[ $uuid == *"${(L)wanted}"* ]]; then return 0; fi
+  done
+  return 1
 }
 
 devices_print() {

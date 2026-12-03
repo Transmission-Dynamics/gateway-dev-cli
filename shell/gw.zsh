@@ -1,4 +1,4 @@
-GW_HOME=${${(%):-%x}:A:h:h}
+GW_HOME=${${(%):-%x}:a:h:h}
 
 gw() {
   if [[ ${1:-} != session ]]; then

@@ -127,43 +127,6 @@ test_target_unknown_action_is_a_usage_error() {
   assert_contains "$gw_stderr" 'Unknown action for gw target: frobnicate'
 }
 
-test_use_writes_every_target_and_shows_before_and_after() {
-  given_alias alpha td@alpha.local
-  given_repo rest-api
-  print -r -- $'KEEP=1\nVITE_PROXY_TARGET=http://td@old.local\nALSO=2' > "$HOME/repos/rest-api/.env"
-  print -r -- 'rest-api ~/repos/rest-api/.env VITE_PROXY_TARGET' >> "$(config_file targets)"
 
-  run_gw use alpha
-  assert_exit 0
-  assert_file_equals "$HOME/repos/rest-api/scripts/target" 'td@alpha.local'
-  assert_file_equals "$HOME/repos/rest-api/.env" $'KEEP=1\nVITE_PROXY_TARGET=http://td@alpha.local\nALSO=2'
-  assert_contains "$gw_stdout" 'td@original.local    td@alpha.local'
-  assert_contains "$gw_stdout" 'http://td@old.local  http://td@alpha.local'
-}
 
-test_use_limits_to_named_targets() {
-  given_alias alpha td@alpha.local
-  given_repo rest-api
-  given_repo frontend
-  run_gw use alpha frontend
-  assert_file_equals "$HOME/repos/frontend/scripts/target" 'td@alpha.local'
-  assert_file_equals "$HOME/repos/rest-api/scripts/target" 'td@original.local'
-}
 
-test_use_unknown_target_changes_nothing() {
-  given_alias alpha td@alpha.local
-  given_repo rest-api
-  run_gw use alpha rest-api nosuch
-  assert_exit 1
-  assert_contains "$gw_stderr" 'Unknown target name: nosuch'
-  assert_file_equals "$HOME/repos/rest-api/scripts/target" 'td@original.local'
-}
-
-test_use_adds_the_env_line_when_it_is_missing() {
-  given_alias alpha td@alpha.local
-  mkdir -p "$HOME/repos/frontend"
-  print -r -- 'KEEP=1' > "$HOME/repos/frontend/.env"
-  print -r -- 'frontend ~/repos/frontend/.env VITE_PROXY_TARGET' > "$(config_file targets)"
-  run_gw use alpha
-  assert_file_equals "$HOME/repos/frontend/.env" $'KEEP=1\nVITE_PROXY_TARGET=http://td@alpha.local'
-}

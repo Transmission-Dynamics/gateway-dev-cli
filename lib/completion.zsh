@@ -42,7 +42,7 @@ gw_complete_flags() {
   local -a names
   for line in "${(@f)GW_FLAGS[$command]}"; do
     [[ -n $line ]] || continue
-    names=($(gw_flag_spec_names "${line%%$'\t'*}"))
+    names=(${(M)${=${line%%$'\t'*}}:#-*})
     gw_candidate "${names[-1]}" "${line#*$'\t'}"
   done
 }

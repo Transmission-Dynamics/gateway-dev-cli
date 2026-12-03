@@ -72,3 +72,47 @@ test_install_keeps_the_previous_zshrc_next_to_it() {
   "$GW_REPO/install.sh" > /dev/null 2>&1
   assert_file_equals "$HOME/.zshrc.before-gw" 'export EDITOR=vim'
 }
+
+given_installed_release() {
+  local version=$1 release=$HOME/.local/share/gw/$1
+  mkdir -p "$release"
+  cp -R "$GW_REPO"/{bin,lib,shell,examples,install.sh,uninstall.sh} "$release/"
+  print -r -- "$version" > "$release/VERSION"
+  "$release/install.sh" > /dev/null 2>&1 || fail "install.sh of $version failed"
+}
+
+test_release_install_goes_through_current_so_updates_keep_open_shells_working() {
+  local releases=$HOME/.local/share/gw result
+  given_installed_release v1.0.0
+  assert_equals v1.0.0 "$(readlink "$releases/current")"
+  assert_equals "$releases/current/bin/gw" "$(readlink "$HOME/.local/bin/gw")"
+  assert_contains "$(< "$HOME/.zshrc")" "source $releases/current/shell/gw.zsh"
+  local zshrc=$(< "$HOME/.zshrc") backup=$(< "$HOME/.zshrc.before-gw")
+  result=$(zsh -f -c '
+    source "$1/current/shell/gw.zsh"
+    gw --version
+    cp -R "$1/v1.0.0" "$1/v2.0.0" && print -r -- v2.0.0 > "$1/v2.0.0/VERSION"
+    "$1/v2.0.0/install.sh" > /dev/null 2>&1 && rm -rf "$1/v1.0.0"
+    gw --version
+  ' zsh "$releases" 2>&1)
+  assert_equals $'gw v1.0.0\ngw v2.0.0' "$result"
+  assert_equals "$zshrc" "$(< "$HOME/.zshrc")"
+  assert_equals "$backup" "$(< "$HOME/.zshrc.before-gw")"
+}
+
+test_doctor_accepts_a_release_install() {
+  given_installed_release v1.0.0
+  : > "$(config_file aliases)"
+  PATH=$HOME/.local/bin:$PATH GW_BIN=$HOME/.local/bin/gw run_gw doctor
+  assert_contains "$gw_stderr" '✓ ~/.zshrc loads the shell integration'
+  assert_contains "$gw_stderr" "✓ gw on your PATH runs ~/.local/share/gw/v1.0.0"
+}
+
+test_uninstall_of_a_release_removes_its_files() {
+  print -r -- 'export EDITOR=vim' > "$HOME/.zshrc"
+  given_installed_release v1.0.0
+  "$HOME/.local/share/gw/current/uninstall.sh" > /dev/null 2>&1 || fail 'uninstall.sh failed'
+  assert_missing "$HOME/.local/share/gw"
+  assert_missing "$HOME/.local/bin/gw"
+  assert_file_equals "$HOME/.zshrc" 'export EDITOR=vim'
+}

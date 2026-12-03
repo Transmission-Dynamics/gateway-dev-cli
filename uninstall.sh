@@ -26,4 +26,12 @@ if [[ -f $ZSHRC ]] && grep -qxF "$GW_ZSHRC_BLOCK_START" "$ZSHRC"; then
   gw_ok "Removed the shell integration from $(gw_shorten_path "$ZSHRC")"
 fi
 
+if [[ -f $GW_ROOT/VERSION ]]; then
+  release=${GW_ROOT:A}
+  [[ ${${:-${release:h}/current}:A} != "$release" ]] || rm -f "${release:h}/current"
+  rm -rf "$release"
+  rmdir "${release:h}" 2> /dev/null || true
+  gw_ok "Removed $(gw_shorten_path "$release")"
+fi
+
 gw_note "Your config in $(gw_shorten_path "$CONFIG_DIR") was kept; delete it by hand if you want."

@@ -1,10 +1,10 @@
-GW_TAGLINE='work with TD gateways from your Mac'
+GW_TAGLINE='deploy, inspect and restart services on gateways'
 
 GW_HELP_GROUPS=(
   'Session' 'session'
   'Inspect' 'status health devices submodules logs'
   'Operate' 'deploy restart ssh'
-  'Set up' 'alias link target use doctor update'
+  'Set up' 'alias link target doctor update'
 )
 
 typeset -gA H=()
@@ -102,8 +102,8 @@ gw_help_flags() {
 
 gw_help_flag_label() {
   local spec=$1 placeholder
-  local -a names=($(gw_flag_spec_names "$spec"))
-  placeholder=$(gw_flag_spec_placeholder "$spec")
+  local -a names=(${(M)${=spec}:#-*})
+  placeholder=${(M)${=spec}:#<*}
   REPLY=${(j:, :)names}${placeholder:+ $placeholder}
 }
 

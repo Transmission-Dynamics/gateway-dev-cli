@@ -55,6 +55,13 @@ gw_take_gateway() {
   gw_use_session_gateway "$command"
 }
 
+# True when the arguments hold no more than a gateway, so a command can reject them before announcing it
+gw_only_a_gateway_given() {
+  (( ${#gw_arguments} == 0 )) && return 0
+  (( ${#gw_arguments} == 1 )) && gw_is_gateway "${gw_arguments[1]}" &&
+    ! gw_config_has "$GW_REPOS" "${gw_arguments[1]%%@*}"
+}
+
 gw_use_session_gateway() {
   local command=$1
   if [[ -n ${GW_SESSION:-} ]]; then

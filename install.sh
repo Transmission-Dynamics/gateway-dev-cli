@@ -5,6 +5,11 @@ emulate -R zsh
 setopt err_exit no_unset pipe_fail
 
 GW_ROOT=${0:A:h}
+if [[ -f $GW_ROOT/VERSION ]]; then
+  # A release links ~/.zshrc and ~/.local/bin through current, so updates keep open terminals working
+  ln -sfn "${GW_ROOT:t}" "${GW_ROOT:h}/current"
+  GW_ROOT=${GW_ROOT:h}/current
+fi
 source "$GW_ROOT/lib/ui.zsh"
 source "$GW_ROOT/lib/format.zsh"
 source "$GW_ROOT/lib/install.zsh"

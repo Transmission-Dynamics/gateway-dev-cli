@@ -67,6 +67,21 @@ test_devices_filters_by_type_and_uuid() {
   assert_lacks "$gw_stdout" a1a1a1a1a1a1
 }
 
+test_devices_filters_match_any_part_ignoring_case() {
+  given_devices_gateway
+  run_gw devices alpha --type mt
+  assert_contains "$gw_stdout" c3c3c3c3c3c3
+  assert_contains "$gw_stdout" '1 device seen in the last 2h (type mt)'
+
+  run_gw devices alpha B2B2 d4d4
+  assert_contains "$gw_stdout" b2b2b2b2b2b2
+  assert_contains "$gw_stdout" d4d4d4d4d4d4
+  assert_lacks "$gw_stdout" a1a1a1a1a1a1
+
+  run_gw devices alpha '*'
+  assert_contains "$gw_stderr" 'No connectable device seen'
+}
+
 test_devices_colours_signal_strength_and_age() {
   given_devices_gateway
   GW_COLOR=always run_gw devices alpha

@@ -15,15 +15,17 @@ gw_command deploy \
 
 GW_DEPLOY_COMMAND=(npm run deploy)
 GW_DEPLOY_LOCAL_FILES=(.npmrc .env)
+GW_DEPLOY_LOCK_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/gw/deploys
 
 typeset -ga deploy_services=() deploy_finished=()
 typeset -gA deploy_repos=() deploy_refs=() deploy_commits=() deploy_sources=() deploy_changes=() deploy_target_files=()
 typeset -g deploy_worktree='' deploy_worktree_repo=''
+typeset -ga deploy_locks=()
 
 cmd_deploy() {
   gw_parse_arguments deploy "$@"
+  ! gw_only_a_gateway_given || gw_usage_error deploy 'No services given, nothing deployed.'
   deploy_take_gateway
-  (( ${#gw_arguments} > 0 )) || gw_usage_error deploy 'No services given, nothing deployed.'
   deploy_select "${gw_arguments[@]}"
   deploy_resolve_sources
 
@@ -33,6 +35,7 @@ cmd_deploy() {
   fi
   if gw_has_flag --verbose; then GW_VERBOSE=1; fi
 
+  deploy_lock_repos
   gw_require_reachable
   gw_on_exit deploy_cleanup
   local service
@@ -269,6 +272,33 @@ deploy_pinned_commit() {
 
   deploy_record "$service"
   deploy_succeeded "$service" "$started"
+}
+
+# One deploy per repo at a time, so two runs never swap each other's target file
+deploy_lock_repos() {
+  local service lock pid
+  gw_on_exit deploy_unlock_repos
+  mkdir -p "$GW_DEPLOY_LOCK_DIR"
+  for service in "${deploy_services[@]}"; do
+    lock=$GW_DEPLOY_LOCK_DIR/${deploy_repos[$service]//\//%}
+    if ! mkdir "$lock" 2> /dev/null; then
+      pid=$(< "$lock/pid" 2> /dev/null) || pid=''
+      if [[ $pid == <-> ]] && kill -0 "$pid" 2> /dev/null; then
+        gw_die_with_hint "Another gw deploy of $service is running (pid $pid), so this one did not start." \
+          'Wait for it to finish, or stop it with:' "kill $pid"
+      fi
+      rm -rf "$lock"
+      mkdir "$lock"
+    fi
+    print -r -- $$ > "$lock/pid"
+    deploy_locks+=("$lock")
+  done
+}
+
+deploy_unlock_repos() {
+  local lock
+  for lock in "${deploy_locks[@]}"; do rm -rf "$lock"; done
+  deploy_locks=()
 }
 
 deploy_record() {

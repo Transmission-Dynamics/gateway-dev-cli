@@ -139,7 +139,8 @@ gw_require_reachable() {
 }
 
 gw_watch() {
-  local seconds=${GW_WATCH_SECONDS:-$1} fetch=$2 show=$3 frame end_of_line=$'\e[K\n'
+  local seconds=$1 fetch=$2 show=$3 frame end_of_line=$'\e[K\n'
+  if [[ ${GW_WATCH_SECONDS:-} == <->(|.<->) ]] && (( GW_WATCH_SECONDS > 0 )); then seconds=$GW_WATCH_SECONDS; fi
   TRAPINT() { gw_stop_watching }
   TRAPTERM() { gw_stop_watching }
   [[ ! -t 1 ]] || print -n -- $'\e[H\e[2J'

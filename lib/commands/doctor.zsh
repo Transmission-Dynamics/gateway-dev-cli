@@ -45,7 +45,9 @@ doctor_check_install() {
     gw_ok "gw on your PATH runs $(gw_shorten_path "$GW_ROOT")"
   fi
 
-  if [[ -f $zshrc ]] && grep -qF "source ${(q)GW_ROOT}/shell/gw.zsh" "$zshrc"; then
+  local sourced
+  sourced=$(gw_zshrc_block_source "$zshrc")
+  if [[ -n $sourced && ${sourced:A} == ${GW_ROOT:A}/shell/gw.zsh ]]; then
     gw_ok "$(gw_shorten_path "$zshrc") loads the shell integration (sessions, prompt, tab completion)"
   elif [[ -f $zshrc ]] && grep -qxF "$GW_ZSHRC_BLOCK_START" "$zshrc"; then
     doctor_problem "$(gw_shorten_path "$zshrc") loads gw from another folder" 'Fix:' "$(gw_shorten_path "$GW_ROOT")/install.sh"

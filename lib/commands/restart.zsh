@@ -7,8 +7,8 @@ gw_command restart \
 
 cmd_restart() {
   gw_parse_arguments restart "$@"
+  ! gw_only_a_gateway_given || gw_usage_error restart 'No services given, nothing restarted.'
   gw_take_gateway restart
-  (( ${#gw_arguments} > 0 )) || gw_usage_error restart 'No services given, nothing restarted.'
 
   local exit_code=0
   local -a services=("${gw_arguments[@]}")

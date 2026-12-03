@@ -4,9 +4,8 @@ gw_command target \
   usage '' 'List target files and the gateway each one holds now' \
   usage 'add <name> <path> [ENV_VAR]' 'Add a target file' \
   usage 'rm <name> [path]' 'Remove a target, or one file of it' \
-  note 'Without ENV_VAR the whole file is the address, as in scripts/target.' \
-  note 'With ENV_VAR only the line ENV_VAR=http://<address> is set, as in .env.' \
-  note 'Files that share a name switch together.' \
+  note 'Without ENV_VAR the whole file is the address, as in scripts/target; gw deploy writes it.' \
+  note 'With ENV_VAR, gw session exports ENV_VAR=http://<address> in the terminal, as for .env.' \
   example 'gw target add rest ~/repos/my-rest-api/scripts/target' \
   example 'gw target add frontend ~/repos/my-frontend/.env VITE_PROXY_TARGET' \
   example 'gw target rm frontend'
@@ -82,7 +81,7 @@ target_add() {
   ! gw_config_has "$GW_TARGETS" "$name" "$target_path" ||
     gw_die "Target already exists: $name $target_path"
   [[ -d ${target_file:h} ]] || gw_die "No such directory: $(gw_shorten_path "${target_file:h}")"
-  [[ -f $target_file ]] || gw_warn "$target_path does not exist yet, gw use will create it"
+  [[ -f $target_file ]] || gw_warn "$target_path does not exist yet, gw deploy will create it"
 
   gw_config_append "$GW_TARGETS" "$name $target_path${env_var:+ $env_var}"
   gw_ok "Added ${E[service]}$name${E[reset]} ${E[muted]}→${E[reset]} $target_path${env_var:+ ${E[variable]}($env_var)${E[reset]}}"

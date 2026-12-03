@@ -1,6 +1,7 @@
 # AGENTS.md
 
-`gw` is a zsh CLI for TD gateways. It runs from the clone, so there is no build step.
+`gw` is a zsh CLI for the gateways. Users install a release (see Releasing). Maintainers work
+in a clone and run `./bin/gw` straight from it; there is nothing to build.
 
 ```zsh
 ./tests/run           # whole suite, no gateway needed
@@ -28,9 +29,15 @@ lib/gateway.zsh          aliases, gateway argument, session fallback
 lib/activity.zsh         spinner, steps, gw_remote, gw_watch
 lib/status.zsh           status table and states
 lib/targets.zsh          target files and their backups during a deploy
+lib/install.zsh          the gw block in ~/.zshrc, shared by install.sh and uninstall.sh
 lib/commands/<name>.zsh  one file per command, loaded automatically
 lib/remote/<name>.sh     POSIX sh scripts run on the gateway
 shell/gw.zsh             sourced by ~/.zshrc: gw function, prompt, completion
+install.sh               links ~/.local/bin/gw and adds the ~/.zshrc block; uninstall.sh undoes it
+get.sh                   downloads a release and runs its install.sh (used by gw update)
+scripts/                 release packaging, the README release line, the README pictures
+docs/                    README pictures
+.github/workflows/       ci.yml (tests on push), release.yml (release on a v* tag)
 tests/                   suite, helpers, fakes/local (ssh, npm), fakes/remote (systemctl, journalctl, mongo, ...)
 ```
 
@@ -60,7 +67,7 @@ complete_ping() {
 - `gw_take_gateway` moves the gateway from `gw_arguments` to `gw_gateway`, or uses the session.
 - A live view uses `gw_watch <seconds> <fetch> <show>`: it reruns both until Ctrl+C (see `status`, `devices`,
   `health`).
-- Add the command to `GW_HELP_GROUPS` in `lib/cli.zsh` and to `README.md`. A test checks both.
+- Add the command to `GW_HELP_GROUPS` in `lib/help.zsh` and to `README.md`. A test checks both.
 
 ## Remote scripts
 
@@ -105,8 +112,9 @@ Push a tag like `v0.2.0` on `main`. The Release workflow runs the tests, packs t
 `scripts/package.sh` (adds `VERSION`, drops what `.gitattributes` marks `export-ignore`), publishes a GitHub
 release, and sets the **Latest release:** line in README.md on `main` (`scripts/set-readme-release.sh`).
 
-`get.sh` and `gw update` install a release into `~/.local/share/gw/<version>`. To work on gw, clone it and run
-`./install.sh` instead.
+`get.sh` and `gw update` install a release into `~/.local/share/gw/<version>`, and `install.sh` points
+`~/.local/share/gw/current` at it. `~/.zshrc` and `~/.local/bin/gw` go through `current`, so open terminals
+keep working after an update. To work on gw, clone it and run `./install.sh` instead.
 
 The pictures in `docs/` are real `gw` output against the test fakes. Redraw them with
 `scripts/render-readme-svgs.zsh` after changing what `status`, `devices` or `health` print.

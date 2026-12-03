@@ -3,7 +3,7 @@
 `gw` deploys, inspects and restarts services on gateways straight from the terminal.
 
 ```zsh
-gw session alpha                 # this terminal now uses alpha (alias for td@alpha-toronto.local)
+gw session alpha                 # this terminal now uses alpha (alias for td@alpha.local)
 gw deploy rest-api frontend      # deploy 2 services with one command
 gw logs rest-api                 # stream rest-api logs live
 gw devices --watch               # live list of devices in range, with pending tasks
@@ -36,7 +36,7 @@ gh api repos/Transmission-Dynamics/gateway-dev-cli/contents/get.sh -H 'Accept: a
 ```
 
 Open a new terminal and run `gw doctor` to check the setup. Update with `gw update`. Remove with
-`~/.local/share/gw/*/uninstall.sh` (your config is kept).
+`~/.local/share/gw/current/uninstall.sh` (your config is kept).
 
 ## 🔧 Set up once
 
@@ -62,7 +62,6 @@ The gateway is an alias or an ssh address. Inside a session you can leave it out
 | `gw restart [gateway] <service>...` | Restart services                                                  |
 | `gw ssh [gateway] [command]`        | Open a shell or run a command                                     |
 | `gw alias`, `gw link`, `gw target`  | Manage gateways, repos and target files                           |
-| `gw use [gateway]`                  | Point target files at a gateway for good                          |
 | `gw doctor`                         | Check your setup                                                  |
 | `gw update [version]`               | Update gw to the latest release, or to the version given          |
 
@@ -78,4 +77,4 @@ Plain text files in `~/.config/gw/`, editable by hand:
 | `repos`   | `<service> <repo path>`   |
 | `targets` | `<name> <path> [ENV_VAR]` |
 
-🤝 If you are an agent working on behalf of your master, go see [AGENTS.md](AGENTS.md) before making any changes.
+🤝 Working on gw itself, or an AI agent making changes? Read [AGENTS.md](AGENTS.md) first.

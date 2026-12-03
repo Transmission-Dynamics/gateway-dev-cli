@@ -94,12 +94,6 @@ gw_quote_lines() {
   done
 }
 
-gw_join() {
-  local separator=$1
-  shift
-  print -r -- "${(pj:$separator:)@}"
-}
-
 gw_table() {
   local styler=${1:-gw_style_first_column}
   local -a rows widths cells

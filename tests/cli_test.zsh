@@ -2,7 +2,7 @@ test_cli_help_lists_every_command_and_exits_zero() {
   run_gw --help
   assert_exit 0
   local command
-  for command in session status health devices submodules logs deploy restart ssh alias link target use doctor; do
+  for command in session status health devices submodules logs deploy restart ssh alias link target doctor; do
     assert_contains "$gw_stdout" "  $command "
   done
   assert_equals '' "$gw_stderr"

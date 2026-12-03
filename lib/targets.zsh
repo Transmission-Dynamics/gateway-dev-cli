@@ -24,21 +24,8 @@ gw_read_target() {
 }
 
 gw_write_target() {
-  local target_file=$1 address=$2 env_var=${3:-} value replacement
-  if [[ -z $env_var ]]; then
-    print -r -- "$address" > "$target_file"
-    return
-  fi
-  value=$(gw_proxy_value "$address")
-  replacement=$target_file.gw-new.$$
-  [[ -f $target_file ]] || : > "$target_file"
-  awk -v key="$env_var" -v value="$value" '
-    index($0, key "=") == 1 { print key "=" value; found = 1; next }
-    { print }
-    END { if (!found) print key "=" value }
-  ' "$target_file" > "$replacement"
-  cat "$replacement" > "$target_file"
-  rm -f "$replacement"
+  local target_file=$1 address=$2
+  print -r -- "$address" > "$target_file"
 }
 
 gw_require_target_names() {

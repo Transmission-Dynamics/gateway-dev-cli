@@ -10,6 +10,7 @@ test_deploy_without_services_deploys_nothing() {
   run_gw deploy alpha
   assert_exit 2
   assert_contains "$gw_stderr" 'No services given, nothing deployed.'
+  assert_lacks "$gw_stderr" 'Gateway:'
   GW_SESSION=td@alpha.local run_gw deploy
   assert_exit 2
   assert_equals '' "$(npm_log)"
@@ -252,4 +253,22 @@ test_deploy_interrupted_restores_the_target_and_exits_130() {
   assert_file_equals "$HOME/repos/rest-api/scripts/target" 'td@original.local'
   assert_missing "$HOME/repos/rest-api/scripts/target.gw-backup"
   assert_lacks "$(npm_log)" frontend
+}
+
+test_deploy_refuses_while_another_deploy_of_the_repo_runs() {
+  given_deploy_setup
+  local lock=$HOME/.cache/gw/deploys/${${HOME}//\//%}%repos%rest-api runner
+  mkdir -p "$lock"
+  sleep 30 &
+  runner=$!
+  print -r -- $runner > "$lock/pid"
+  run_gw deploy alpha rest-api
+  kill $runner 2> /dev/null || true
+  assert_exit 1
+  assert_contains "$gw_stderr" "Another gw deploy of rest-api is running (pid $runner)"
+  assert_file_equals "$HOME/repos/rest-api/scripts/target" 'td@original.local'
+  assert_lacks "$(npm_log 2> /dev/null || true)" 'run deploy'
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_missing "$lock"
 }

@@ -78,5 +78,5 @@ mv "${unpacked[1]}" "$install_dir/$version"
 "$install_dir/$version/install.sh"
 
 for old in "$install_dir"/*(N/); do
-  [[ ${old:t} == "$version" ]] || rm -rf "$old"
+  [[ ${old:t} == "$version" || ${old:t} == current ]] || rm -rf "$old"
 done
