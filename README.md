@@ -60,6 +60,7 @@ The gateway is an alias or an ssh address. Inside a session you can leave it out
 | `gw logs [gateway] [service...]`    | Follow the logs of any service; `--since 10m`, `--no-follow`      |
 | `gw deploy [gateway] <service>...`  | Deploy your working copy, or `service@tag` for an exact commit    |
 | `gw restart [gateway] <service>...` | Restart services                                                  |
+| `gw claim [gateway] [service...]`   | Show others you are using services; `--release` frees them        |
 | `gw ssh [gateway] [command]`        | Open a shell or run a command                                     |
 | `gw alias`, `gw link`, `gw target`  | Manage gateways, repos and target files                           |
 | `gw doctor`                         | Check your setup                                                  |

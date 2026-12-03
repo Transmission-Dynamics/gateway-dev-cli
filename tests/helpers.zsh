@@ -205,3 +205,30 @@ given_gateway_health() {
   print -r -- '0.88 0.68 0.60 1/414 2696525' > "$GW_TEST_DIR/proc/loadavg"
   print -r -- $'MemTotal:        2000000 kB\nMemFree:          100000 kB\nMemAvailable:     '"$available_kb"' kB' > "$GW_TEST_DIR/proc/meminfo"
 }
+
+# Runs gw in a terminal that types the given answers, one per line
+run_gw_answering() {
+  local answers=$1
+  shift
+  gw_exit=0
+  python3 "$TESTS_DIR/answering.py" "$answers" "$GW_BIN" "$@" || gw_exit=$?
+  gw_stdout=$(tr -d '\r' < "$GW_TEST_DIR/terminal")
+  gw_stderr=''
+  gw_output=$gw_stdout
+}
+
+given_deployed_by() {
+  local service=$1 name=$2 dir=$GW_TEST_DIR/jrd/$1
+  print -l "name=$name" "commit=$(head -n 1 "$dir/version")" "version_mtime=$(stat -f %m "$dir/version")" \
+    > "$dir/.gw-deployed-by"
+}
+
+given_claim() {
+  local service=$1 name=$2 seconds_ago=$3 message=${4:-}
+  mkdir -p "$GW_TEST_DIR/jrd/$service"
+  print -l "name=$name" "since=$(( EPOCHSECONDS - seconds_ago ))" "message=$message" > "$GW_TEST_DIR/jrd/$service/.gw-claim"
+}
+
+claim_file() {
+  cat "$GW_TEST_DIR/jrd/$1/.gw-claim" 2> /dev/null
+}

@@ -7,6 +7,7 @@ gw_command status \
   note 'Without services, lists what is deployed, most recent deploy first. Disabled services and' \
   note 'folders that no unit runs are hidden unless you add --all or name them.' \
   note 'DEPLOYED BY is filled in for deploys made with gw deploy.' \
+  note 'Claims made with gw claim are listed below the table.' \
   example 'gw status alpha' \
   example 'gw status alpha --all --verbose' \
   example 'gw status alpha --watch' \
@@ -34,11 +35,12 @@ cmd_status() {
 }
 
 status_read() {
-  gw_read_status "${status_options[@]}" "${gw_arguments[@]}"
+  gw_read_status "${status_options[@]}" "${gw_arguments[@]}" && gw_read_claims "${gw_arguments[@]}"
 }
 
 status_show() {
   gw_print_status
+  gw_print_claims
   if (( gw_status_hidden > 0 )); then
     gw_hint "$gw_status_hidden turned off or not a service, hidden. Show them with:" "gw status${gw_gateway_word:+ $gw_gateway_word} --all"
   fi

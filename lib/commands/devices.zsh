@@ -61,6 +61,7 @@ devices_fetch() {
     if (( ${#gw_arguments} > 0 )) && ! devices_uuid_wanted "${fields[1]}"; then continue; fi
     rows+=("$line")
   done
+  gw_read_claims || return 1
   REPLY=${(F)rows}
 }
 
@@ -77,6 +78,7 @@ devices_print() {
   local -a fields
   if [[ -z $rows ]]; then
     gw_note "No connectable device seen on $gw_gateway in the last $devices_since$(devices_filter_label)"
+    gw_print_claims
     return
   fi
   local -a lines=("${(@f)rows}")
@@ -103,6 +105,7 @@ devices_print() {
   if [[ ${lines[1]} == *$'\t?' ]]; then
     gw_warn "Could not read the pending tasks on $gw_gateway, TASKS shows ?"
   fi
+  gw_print_claims
 }
 
 devices_fetch_rows() {

@@ -3,7 +3,7 @@ GW_TAGLINE='deploy, inspect and restart services on gateways'
 GW_HELP_GROUPS=(
   'Session' 'session'
   'Inspect' 'status health devices submodules logs'
-  'Operate' 'deploy restart ssh'
+  'Operate' 'deploy restart claim ssh'
   'Set up' 'alias link target doctor update'
 )
 

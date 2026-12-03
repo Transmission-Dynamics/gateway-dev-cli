@@ -4,11 +4,14 @@ gw_command deploy \
   usage '[gateway] <service>@<commit|tag>...' 'Deploy exactly that commit from a temporary checkout' \
   flag '-n --dry-run' 'Show what would be deployed and change nothing' \
   flag '-v --verbose' 'Stream the full build output instead of a progress line' \
+  flag '-y --yes' 'Deploy over services someone else deployed or claimed without asking' \
   note 'Only the services you list are deployed, in the order of gw link.' \
   note 'Each repo is pointed at the gateway only while its npm run deploy runs; the target' \
   note 'file is put back afterwards, also when the deploy fails or you press Ctrl+C.' \
   note 'A pinned service@commit is built in a temporary git worktree with its own submodules' \
   note 'and npm ci, so your working copy is not touched.' \
+  note 'Before deploying over a service someone else deployed or claimed, gw asks whether to go' \
+  note 'ahead and then whether to claim the services you deploy (see gw claim).' \
   example 'gw deploy alpha rest-api frontend' \
   example 'gw deploy frontend@74695ef8' \
   example 'gw deploy alpha --dry-run rest-api frontend@v1.38.0'
@@ -21,8 +24,11 @@ typeset -ga deploy_services=() deploy_finished=()
 typeset -gA deploy_repos=() deploy_refs=() deploy_commits=() deploy_sources=() deploy_changes=() deploy_target_files=()
 typeset -g deploy_worktree='' deploy_worktree_repo=''
 typeset -ga deploy_locks=()
+typeset -ga deploy_others=()
+typeset -g deploy_claim=0 deploy_claim_message=''
 
 cmd_deploy() {
+  local retry="gw deploy ${(j: :)${(q-)@}} --yes"
   gw_parse_arguments deploy "$@"
   ! gw_only_a_gateway_given || gw_usage_error deploy 'No services given, nothing deployed.'
   deploy_take_gateway
@@ -37,6 +43,7 @@ cmd_deploy() {
 
   deploy_lock_repos
   gw_require_reachable
+  deploy_confirm_over_others "$retry"
   gw_on_exit deploy_cleanup
   local service
   for service in "${deploy_services[@]}"; do
@@ -154,11 +161,12 @@ deploy_working_copy_label() {
 }
 
 deploy_print_plan() {
-  local service line reachable=1
+  local service line reachable=1 gw_remote_status=''
   local -a fields
   local -A deployed_now=()
 
   if gw_remote "Reading what is deployed on $gw_gateway" status "${deploy_services[@]}"; then
+    gw_remote_status=$gw_remote_output
     for line in "${(@f)gw_remote_output}"; do
       [[ -n $line ]] || continue
       fields=("${(@ps:\t:)line}")
@@ -179,6 +187,57 @@ deploy_print_plan() {
   } | gw_table deploy_style_plan_cell
 
   (( reachable )) || exit 1
+  gw_read_claims "${deploy_services[@]}" || exit 1
+  deploy_find_others "$gw_remote_status"
+  (( ${#deploy_others} > 0 )) || return 0
+  print -u2
+  for line in "${deploy_others[@]}"; do gw_warn "$line"; done
+  gw_note 'A real run asks before deploying over them.'
+}
+
+# Lists the services someone else deployed last or claimed, from status lines and the claims read
+deploy_find_others() {
+  local status_lines=$1 line
+  local -a fields
+  deploy_others=()
+  for line in "${(@f)status_lines}"; do
+    [[ -n $line ]] || continue
+    fields=("${(@ps:\t:)line}")
+    (( ${deploy_services[(Ie)${fields[1]}]} )) || continue
+    deploy_person "${fields[1]}"
+    if [[ ${fields[4]} != - && ${fields[4]} != "$REPLY" ]]; then
+      deploy_others+=("${fields[1]} was deployed by ${fields[4]} on ${fields[3]} (${fields[2]})")
+    fi
+  done
+  for line in "${(@f)gw_claims_output}"; do
+    [[ -n $line ]] || continue
+    fields=("${(@ps:\t:)line}")
+    deploy_person "${fields[1]}"
+    [[ ${fields[2]} != "$REPLY" ]] || continue
+    gw_claim_warning "$line"
+    deploy_others+=("$REPLY")
+  done
+}
+
+deploy_confirm_over_others() {
+  local retry=$1 line
+  gw_remote "Checking who uses ${(j:, :)deploy_services} on $gw_gateway" status "${deploy_services[@]}" || exit 1
+  local status_lines=$gw_remote_output
+  gw_read_claims "${deploy_services[@]}" || exit 1
+  deploy_find_others "$status_lines"
+  (( ${#deploy_others} > 0 )) || return 0
+  for line in "${deploy_others[@]}"; do gw_warn "$line"; done
+  gw_confirm_over_others 'Deploy over it? [y/N]' "$retry"
+  ! gw_has_flag --yes || return 0
+  if gw_ask_yes "Claim ${(j:, :)deploy_services} so others see you are using them? [Y/n]" y; then
+    gw_ask_text 'Message (Enter to skip):'
+    deploy_claim=1
+    deploy_claim_message=$REPLY
+  fi
+}
+
+deploy_person() {
+  gw_person "${deploy_repos[$1]}"
 }
 
 deploy_style_plan_cell() {
@@ -302,10 +361,17 @@ deploy_unlock_repos() {
 }
 
 deploy_record() {
-  local service=$1 name
-  name=$(git -C "${deploy_repos[$service]}" config user.name 2> /dev/null) || name=${USER:-unknown}
+  local service=$1 name REPLY
+  deploy_person "$service"
+  name=$REPLY
   gw_remote "Recording who deployed $service" mark-deployed "$service" "$name" ||
     gw_warn "Could not record who deployed $service, gw status will show - for it"
+  (( deploy_claim )) || return 0
+  if gw_remote "Claiming $service" claim set "$name" "$EPOCHSECONDS" "$deploy_claim_message" "$service"; then
+    gw_ok "Claimed ${E[service]}$service${E[reset]}"
+  else
+    gw_warn "Could not claim $service"
+  fi
 }
 
 deploy_failed() {

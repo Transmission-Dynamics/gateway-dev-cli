@@ -33,6 +33,7 @@ cmd_health() {
 health_fetch() {
   gw_remote "Reading CPU, memory and disks on $gw_gateway" health || return 1
   health_read "$gw_remote_output"
+  gw_read_claims
 }
 
 complete_health() {
@@ -110,4 +111,5 @@ health_print_system() {
     health_meter "$label" $(( fields[3] * 100 / fields[2] )) "$REPLY free" \
       $GW_HEALTH_DISK_HIGH_PERCENT $GW_HEALTH_DISK_CRITICAL_PERCENT
   done
+  gw_print_claims
 }

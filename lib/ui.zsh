@@ -45,9 +45,9 @@ gw_set_palette E 2
 
 gw_set_icons() {
   if gw_color_enabled 2 && [[ ${GW_EMOJI:-auto} != never ]]; then
-    I=(ok ✅ warn ⚠️ error ❌ heading 🔹 hint 💡 gateway 📡 step ▶️)
+    I=(ok ✅ warn ⚠️ error ❌ heading 🔹 hint 💡 gateway 📡 step ▶️ claim 🔒)
   else
-    I=(ok ✓ warn ! error ✗ heading '==>' hint '' gateway '' step ▸)
+    I=(ok ✓ warn ! error ✗ heading '==>' hint '' gateway '' step ▸ claim '')
   fi
 }
 
