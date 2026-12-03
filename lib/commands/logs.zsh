@@ -35,7 +35,10 @@ cmd_logs() {
   for service in "${services[@]}"; do journal_options=(-u "td-$service.service" "${journal_options[@]}"); done
   local options=${(j: :)${(@q)journal_options}}
   # show_logs.sh formats the lines; plain journalctl keeps gw logs working on a gateway without it
-  gw_interactive_ssh -t "$gw_gateway" \
+  # A remote terminal lets Ctrl+C stop journalctl -f; ssh warns when there is none to give
+  local -a tty=()
+  if [[ -t 0 ]]; then tty=(-t); fi
+  gw_interactive_ssh "${tty[@]}" "$gw_gateway" \
     "if [ -x $GW_LOGS_SCRIPT ]; then exec $GW_LOGS_SCRIPT $options; else exec journalctl $options; fi"
 }
 

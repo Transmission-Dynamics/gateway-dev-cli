@@ -52,7 +52,11 @@ gw_take_gateway() {
   if [[ -n $first && $spelling == checked ]]; then
     gw_reject_misspelled_alias "$first"
   fi
-  gw_use_session_gateway "$command"
+  if [[ $spelling == checked ]]; then
+    gw_use_session_gateway "$command" "$first"
+  else
+    gw_use_session_gateway "$command"
+  fi
 }
 
 # True when the arguments hold no more than a gateway, so a command can reject them before announcing it
@@ -63,13 +67,17 @@ gw_only_a_gateway_given() {
 }
 
 gw_use_session_gateway() {
-  local command=$1
+  local command=$1 word=${2:-}
   if [[ -n ${GW_SESSION:-} ]]; then
     gw_gateway=$GW_SESSION
     gw_announce_gateway '(session)'
     return
   fi
-  gw_error 'No gateway given and no session is active.'
+  if [[ -n $word ]] && ! gw_config_has "$GW_REPOS" "$word"; then
+    gw_error "Unknown gateway: $word"
+  else
+    gw_error 'No gateway given and no session is active.'
+  fi
   gw_hint 'Name one:' "gw $command <gateway> ..."
   gw_hint 'Or start a session:' 'gw session <gateway>'
   gw_list_saved_gateways

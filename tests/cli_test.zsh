@@ -79,6 +79,14 @@ test_cli_missing_gateway_explains_both_ways_out() {
   assert_contains "$gw_stderr" 'Saved gateways: alpha'
 }
 
+test_cli_unknown_gateway_is_named() {
+  given_alias alpha td@alpha.local
+  run_gw status nosuchgw
+  assert_exit 2
+  assert_contains "$gw_stderr" 'Unknown gateway: nosuchgw'
+  assert_contains "$gw_stderr" 'Saved gateways: alpha'
+}
+
 test_cli_misspelled_alias_is_rejected_even_inside_a_session() {
   given_alias bravo td@bravo.local
   GW_SESSION=td@alpha.local run_gw restart bravoo rest-api

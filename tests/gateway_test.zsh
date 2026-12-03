@@ -277,6 +277,14 @@ test_logs_follows_the_transceiver_by_default() {
   assert_contains "$(ssh_log)" '/usr/jrd/scripts/show_logs.sh -u td-transceiver.service -n 50 -f'
 }
 
+test_logs_asks_for_a_remote_terminal_only_from_a_terminal() {
+  given_alias alpha td@alpha.local
+  given_remote_unit transceiver
+  run_gw logs alpha
+  assert_exit 0
+  [[ ! -e $GW_TEST_DIR/ssh-asked-for-a-terminal ]] || fail 'ssh -t without a terminal makes ssh warn'
+}
+
 test_logs_fall_back_to_journalctl_without_show_logs() {
   given_alias alpha td@alpha.local
   given_remote_unit transceiver

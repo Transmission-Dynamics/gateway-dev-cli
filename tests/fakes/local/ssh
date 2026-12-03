@@ -2,6 +2,7 @@
 while [ $# -gt 0 ]; do
   case $1 in
     -o) echo "$2" >> "$GW_TEST_DIR/ssh-options.log"; shift 2 ;;
+    -t) touch "$GW_TEST_DIR/ssh-asked-for-a-terminal"; shift ;;
     -*) shift ;;
     *) break ;;
   esac
