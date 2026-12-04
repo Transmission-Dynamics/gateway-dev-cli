@@ -41,6 +41,8 @@ gw target add rest-api ~/repos/td1023-rest/scripts/target       # the file its n
 ```zsh
 gw session alpha                 # this terminal now uses alpha, so commands below need no gateway
 gw deploy rest-api frontend      # build both from your repos and deploy them
+gw pull transceiver              # install the newest test build (last push to the test branch)
+gw pull rest-api@stable          # install the prod build instead
 gw logs rest-api                 # stream rest-api logs live
 gw devices --watch               # live list of devices in range, with pending tasks
 gw health                        # CPU, memory and disk as bars
@@ -77,6 +79,7 @@ The gateway is an alias or an ssh address. Inside a session you can leave it out
 | `gw health [gateway]`               | CPU, memory and disk use as bars; `--watch` keeps it live         |
 | `gw logs [gateway] [service...]`    | Follow the logs of any service; `--since 10m`, `--no-follow`      |
 | `gw deploy [gateway] <service>...`  | Deploy your working copy, or `service@tag` for an exact commit    |
+| `gw pull [gateway] <service>...`    | Install the CI build from AWS; `service@stable` for the prod one  |
 | `gw restart [gateway] <service>...` | Restart services                                                  |
 | `gw claim [gateway] [service...]`   | Show others you are using services; `--for 2h`, `--release`       |
 | `gw ssh [gateway] [command]`        | Open a shell or run a command                                     |

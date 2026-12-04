@@ -234,3 +234,25 @@ given_claim() {
 claim_file() {
   cat "$GW_TEST_DIR/jrd/$1/.gw-claim" 2> /dev/null
 }
+
+# A fake updater in dld-apps: logs each run and installs a build of every td-* app named
+given_dld_apps() {
+  local origin=${1:-http://10.201.0.1:3347} dir=$GW_TEST_DIR/jrd/dld-apps
+  mkdir -p "$dir" "$GW_TEST_DIR/jrd/config"
+  print -r -- "MAIN_GDN_URL_ORIGIN=\"$origin\"" > "$GW_TEST_DIR/jrd/config/td.env"
+  cat > "$dir/node" <<'SCRIPT'
+#!/bin/sh
+echo "TD_TEST_SYSTEM=$TD_TEST_SYSTEM MAIN_GDN_URL_ORIGIN=$MAIN_GDN_URL_ORIGIN $*" >> "$GW_TEST_DIR/updater.log"
+read answer && echo "answered $answer" >> "$GW_TEST_DIR/updater.log"
+[ ! -f "$GW_TEST_DIR/updater-fails" ] || { echo 'Error: download failed'; exit 1; }
+for app in "$@"; do
+  case $app in td-*) mkdir -p "../${app#td-}" && echo "build-of-${app#td-}" > "../${app#td-}/version" ;; esac
+done
+echo 'Updated'
+SCRIPT
+  chmod +x "$dir/node"
+}
+
+updater_log() {
+  cat "$GW_TEST_DIR/updater.log" 2> /dev/null
+}
