@@ -50,7 +50,6 @@ complete_pull() {
   gw_complete_gateway_then gw_complete_linked_services "$@"
 }
 
-# A first argument like rest-api@stable is a service, not a user@host address
 pull_take_gateway() {
   local first=${gw_arguments[1]:-}
   if [[ $first == *@* ]] && ! gw_is_alias "$first" && (( ${GW_PULL_CHANNELS[(Ie)${first#*@}]} )); then

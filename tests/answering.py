@@ -11,7 +11,6 @@ def run(answers, command):
     master, slave = pty.openpty()
     process = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
     os.close(slave)
-    # The terminal holds the typed lines until gw reads each answer
     os.write(master, answers.encode())
     output = bytearray()
     deadline = time.monotonic() + 30

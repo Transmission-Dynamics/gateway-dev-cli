@@ -199,7 +199,6 @@ deploy_print_plan() {
   gw_note 'A real run asks before deploying over them.'
 }
 
-# Lists the services someone else deployed last or claimed, from status lines and the claims read
 deploy_find_others() {
   local status_lines=$1 line me
   local -a fields
@@ -328,7 +327,6 @@ deploy_pinned_commit() {
   deploy_succeeded "$service" "$started"
 }
 
-# One deploy per repo at a time, so two runs never swap each other's target file
 deploy_lock_repos() {
   local service lock pid
   gw_on_exit deploy_unlock_repos
@@ -388,7 +386,6 @@ deploy_failed() {
   exit 1
 }
 
-# A macOS notification when a long deploy ends, so you can look away meanwhile
 deploy_notify() {
   (( SECONDS - deploy_started >= GW_DEPLOY_NOTIFY_SECONDS )) && [[ -t 2 ]] || return 0
   whence -p osascript > /dev/null || return 0

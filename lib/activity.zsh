@@ -105,7 +105,6 @@ gw_show_failed_log() {
   gw_hint "${GW_STEP_INDENT}Full output:" "$kept"
 }
 
-# With GW_TRACE=1, shows each ssh call gw makes
 gw_trace() {
   [[ ${GW_TRACE:-0} == 1 ]] || return 0
   print -u2 -r -- "${E[muted]}trace: $*${E[reset]}"

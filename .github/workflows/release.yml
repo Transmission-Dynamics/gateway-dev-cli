@@ -7,7 +7,6 @@ on:
 permissions:
   contents: write
 
-# Releases run one at a time, so two tags never race to update README.md on main
 concurrency:
   group: release
   cancel-in-progress: false

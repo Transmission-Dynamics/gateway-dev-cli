@@ -1,6 +1,5 @@
 typeset -ga GW_COMMANDS=()
 typeset -gA GW_SUMMARY=() GW_USAGE=() GW_FLAGS=() GW_NOTES=() GW_EXAMPLES=() GW_COMMAND_ALIASES=()
-# Keyed by "<command>:<flag>": every spelling maps to the long name, the long name to its <placeholder>
 typeset -gA GW_FLAG_CANONICAL=() GW_FLAG_PLACEHOLDER=()
 typeset -ga gw_arguments=() gw_flags=()
 typeset -gA gw_flag_values=()

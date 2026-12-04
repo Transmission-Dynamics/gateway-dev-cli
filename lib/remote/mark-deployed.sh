@@ -15,7 +15,6 @@ cd "$apps_dir/$service" 2>/dev/null || { echo "No $apps_dir/$service on this hos
   printf 'dirty=%s\n' "$dirty"
 } > .gw-deployed-by.tmp && mv .gw-deployed-by.tmp .gw-deployed-by
 
-# One line per deploy: time from the Mac, commit, name, uncommitted changes
 [ -z "$deployed_at" ] || {
   printf '%s\t%s\t%s\t%s\n' "$deployed_at" "$(head -n 1 version)" "$name" "$dirty" >> .gw-deploy-log
   tail -n "$kept_lines" .gw-deploy-log > .gw-deploy-log.tmp && mv .gw-deploy-log.tmp .gw-deploy-log

@@ -2,13 +2,11 @@ zmodload zsh/datetime
 
 typeset -g gw_claims_output=''
 
-# The name deploys are recorded and claims are made under: the global git user.name, the same in every folder
 gw_person() {
   REPLY=$(git config --global user.name 2> /dev/null) || REPLY=''
   [[ -n $REPLY ]] || REPLY=${USER:-unknown}
 }
 
-# Claim lines: service, name, since, message, until; the Mac clock drops expired ones, as the gateway's can be wrong
 gw_read_claims() {
   local line
   local -a fields kept=()
@@ -32,7 +30,6 @@ gw_claim_age() {
   REPLY="$REPLY ago"
 }
 
-# Sets REPLY to ", for 1h 20m more" for an until time, or to nothing
 gw_claim_left() {
   REPLY=''
   [[ $1 == <-> ]] || return 0
@@ -40,7 +37,6 @@ gw_claim_left() {
   REPLY=", for $REPLY more"
 }
 
-# Describes one claim line: service, name, since, message, until
 gw_claim_warning() {
   local -a fields=("${(@ps:\t:)1}")
   local age
@@ -50,7 +46,6 @@ gw_claim_warning() {
   REPLY="${fields[1]} is claimed by ${fields[2]}${age:+ $age}$REPLY${fields[4]:+: ${fields[4]}}"
 }
 
-# Warnings for the claims in gw_claims_output that someone else holds, in gw_others_claims
 typeset -ga gw_others_claims=()
 gw_find_others_claims() {
   local me line
@@ -67,7 +62,6 @@ gw_find_others_claims() {
   done
 }
 
-# One line per claim, grouping the services someone claimed together
 gw_print_claims() {
   local me line key who left
   local -a fields order=()
@@ -96,7 +90,6 @@ gw_print_claims() {
   done
 }
 
-# Goes ahead over someone else's work only with --yes or a yes from a terminal
 gw_confirm_over_others() {
   local question=$1 retry=$2
   if gw_has_flag --yes; then return 0; fi

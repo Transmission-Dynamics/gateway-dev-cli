@@ -152,7 +152,6 @@ gw_can_ask() {
   [[ -t 0 && -t 2 ]]
 }
 
-# Asks a yes/no question; an empty answer takes the default, y or n
 gw_ask_yes() {
   local question=$1 default=$2 answer=''
   print -u2 -n -r -- "${E[bold]}$question${E[reset]} "

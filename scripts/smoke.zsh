@@ -1,5 +1,4 @@
 #!/usr/bin/env zsh
-# Runs every read-only gw command against a real gateway; run it before tagging a release
 emulate -R zsh
 setopt no_unset pipe_fail
 

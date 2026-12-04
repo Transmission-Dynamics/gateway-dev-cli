@@ -47,7 +47,6 @@ states=$(
         else state = "stopped"
         since = "-"
         if (state == "running" || state == "done") {
-          # Seconds after boot; the wall clock can be years off until it is set
           if (p["ActiveEnterTimestampMonotonic"] > 0) since = int(p["ActiveEnterTimestampMonotonic"] / 1000000)
         }
         print name "\t" state "\t" since
@@ -77,7 +76,6 @@ for service in "$@"; do
       [ "$(sed -n 's/^version_mtime=//p' "$record")" = "$deployed_epoch" ]; then
       deployed_by=$(sed -n 's/^name=//p' "$record")
       [ -n "$deployed_by" ] || deployed_by='-'
-      # A + marks a deploy that had uncommitted changes on top of the commit
       dirty=$(sed -n 's/^dirty=//p' "$record")
       [ "${dirty:-0}" = 0 ] || commit="$commit+"
     fi

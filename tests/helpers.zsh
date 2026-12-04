@@ -131,7 +131,6 @@ given_remote_unit() {
   for property in "$@"; do
     properties[${property%%=*}]=${property#*=}
   done
-  # StartedAgo becomes the start time in microseconds after boot, as systemd reports it
   [[ -f $GW_TEST_DIR/proc/uptime ]] || given_gateway_health 9000000
   uptime=$(cut -d. -f1 "$GW_TEST_DIR/proc/uptime")
   properties[ActiveEnterTimestampMonotonic]=$(( (uptime - properties[StartedAgo]) * 1000000 ))
@@ -206,7 +205,6 @@ given_gateway_health() {
   print -r -- $'MemTotal:        2000000 kB\nMemFree:          100000 kB\nMemAvailable:     '"$available_kb"' kB' > "$GW_TEST_DIR/proc/meminfo"
 }
 
-# Runs gw in a terminal that types the given answers, one per line
 run_gw_answering() {
   local answers=$1
   shift
@@ -223,7 +221,6 @@ given_deployed_by() {
     > "$dir/.gw-deployed-by"
 }
 
-# A claim made seconds_ago; until_in, when given, is when it runs out (negative: already ran out)
 given_claim() {
   local service=$1 name=$2 seconds_ago=$3 message=${4:-} until_in=${5:-}
   mkdir -p "$GW_TEST_DIR/jrd/$service"
@@ -235,7 +232,6 @@ claim_file() {
   cat "$GW_TEST_DIR/jrd/$1/.gw-claim" 2> /dev/null
 }
 
-# A fake updater in dld-apps: logs each run and installs a build of every td-* app named
 given_dld_apps() {
   local origin=${1:-http://10.201.0.1:3347} dir=$GW_TEST_DIR/jrd/dld-apps
   mkdir -p "$dir" "$GW_TEST_DIR/jrd/config"
