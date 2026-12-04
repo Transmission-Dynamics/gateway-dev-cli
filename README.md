@@ -15,7 +15,7 @@ without logging in to the gateway over ssh.
 
 ## 📦 Install
 
-**Latest release:** [v0.5.0](https://github.com/Transmission-Dynamics/gateway-dev-cli/releases/tag/v0.5.0)
+**Latest release:** [v0.6.0](https://github.com/Transmission-Dynamics/gateway-dev-cli/releases/tag/v0.6.0)
 
 You need zsh, `git`, `npm`, ssh keys for the gateways, and access to this repo. Sign in once with `gh auth login`, then:
 
