@@ -9,7 +9,8 @@ in a clone and run `./bin/gw` straight from it; there is nothing to build.
 ./bin/gw --help
 ```
 
-Tests run in parallel, one per CPU; set `GW_TEST_JOBS=1` to run them one by one.
+Tests run in parallel, one per CPU; set `GW_TEST_JOBS=1` to run them one by one. `GW_TRACE=1 ./bin/gw ...`
+shows each ssh call.
 
 Every change comes with a test, and the suite must pass.
 
@@ -35,7 +36,7 @@ lib/remote/<name>.sh     POSIX sh scripts run on the gateway
 shell/gw.zsh             sourced by ~/.zshrc: gw function, prompt, completion
 install.sh               links ~/.local/bin/gw and adds the ~/.zshrc block; uninstall.sh undoes it
 get.sh                   downloads a release and runs its install.sh (used by gw update)
-scripts/                 release packaging, the README release line, the README pictures
+scripts/                 release packaging, the README release line, the README pictures, smoke.zsh
 docs/                    README pictures
 .github/workflows/       ci.yml (tests on push), release.yml (release on a v* tag)
 tests/                   suite, helpers, fakes/local (ssh, npm), fakes/remote (systemctl, journalctl, mongo, ...)
@@ -78,7 +79,7 @@ shown to the user. A script:
 - may print `progress: <text>` on stderr for the spinner;
 - reads gateway paths only through `${GW_APPS_DIR:-/usr/jrd}`, `${GW_TABLES_DIR:-/media/sdcard/tables}`,
   `${GW_PROC_DIR:-/proc}` and `${GW_MONGO_DB:-remote-transceiver-dev}` so tests can redirect them;
-- is POSIX sh, no bashisms.
+- is POSIX sh, no bashisms. The tests run it with `dash` and check it with `dash -n`.
 
 ## Rules
 
@@ -105,10 +106,11 @@ sandbox, `ssh` runs remote scripts locally, and any address containing `unreacha
 (`given_*`), `run_gw` (fills `gw_stdout`, `gw_stderr`, `gw_exit`) and `assert_*` are in
 `tests/helpers.zsh`. A remote tool a script needs goes in `tests/fakes/remote`, fed by a `given_*` fixture.
 Real deploys and restarts aren't covered, so try those on a gateway before you merge.
+`scripts/smoke.zsh <gateway>` runs every read-only command against a real gateway.
 
 ## Releasing
 
-Push a tag like `v0.2.0` on `main`. The Release workflow runs the tests, packs the repo with
+Run `scripts/smoke.zsh <gateway>` first, then push a tag like `v0.2.0` on `main`. The Release workflow runs the tests, packs the repo with
 `scripts/package.sh` (adds `VERSION`, drops what `.gitattributes` marks `export-ignore`), publishes a GitHub
 release, and sets the **Latest release:** line in README.md on `main` (`scripts/set-readme-release.sh`).
 

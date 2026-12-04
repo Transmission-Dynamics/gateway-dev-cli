@@ -115,4 +115,6 @@ gw_print_state_legend() {
     padding=$(( width - ${#GW_STATES[index]} + 2 ))
     print -r -- "${REPLY}${GW_STATES[index]}${C[reset]}${(l:padding:)blank}${C[muted]}${GW_STATES[index + 1]}${C[reset]}"
   done
+  print
+  print -r -- "${C[commit]}COMMIT+${C[reset]}  ${C[muted]}deployed with uncommitted changes on top of that commit${C[reset]}"
 }

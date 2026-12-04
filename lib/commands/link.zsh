@@ -67,6 +67,7 @@ link_add() {
     gw_die "A service name cannot contain spaces or @, or start with #: $service"
   ! gw_is_alias "$service" ||
     gw_die "$service is already a gateway alias, so it cannot be a service name too"
+  [[ $repo != *[[:space:]]* ]] || gw_die "A repo path cannot contain spaces: $repo_path"
   [[ -d $repo ]] || gw_die "No such directory: $repo_path"
   [[ -f $repo/package.json ]] && grep -q '"deploy"' "$repo/package.json" ||
     gw_die "No package.json with a deploy script in $repo_path"

@@ -223,10 +223,12 @@ given_deployed_by() {
     > "$dir/.gw-deployed-by"
 }
 
+# A claim made seconds_ago; until_in, when given, is when it runs out (negative: already ran out)
 given_claim() {
-  local service=$1 name=$2 seconds_ago=$3 message=${4:-}
+  local service=$1 name=$2 seconds_ago=$3 message=${4:-} until_in=${5:-}
   mkdir -p "$GW_TEST_DIR/jrd/$service"
-  print -l "name=$name" "since=$(( EPOCHSECONDS - seconds_ago ))" "message=$message" > "$GW_TEST_DIR/jrd/$service/.gw-claim"
+  print -l "name=$name" "since=$(( EPOCHSECONDS - seconds_ago ))" "until=${until_in:+$(( EPOCHSECONDS + until_in ))}" \
+    "message=$message" > "$GW_TEST_DIR/jrd/$service/.gw-claim"
 }
 
 claim_file() {

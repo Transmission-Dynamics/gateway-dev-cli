@@ -2,15 +2,25 @@ zmodload zsh/datetime
 
 typeset -g gw_claims_output=''
 
-# The name deploys are recorded and claims are made under: git user.name, as in commits
+# The name deploys are recorded and claims are made under: the global git user.name, the same in every folder
 gw_person() {
-  REPLY=$(git -C "${1:-$PWD}" config user.name 2> /dev/null) || REPLY=${USER:-unknown}
+  REPLY=$(git config --global user.name 2> /dev/null) || REPLY=''
+  [[ -n $REPLY ]] || REPLY=${USER:-unknown}
 }
 
+# Claim lines: service, name, since, message, until; the Mac clock drops expired ones, as the gateway's can be wrong
 gw_read_claims() {
+  local line
+  local -a fields kept=()
   gw_claims_output=''
   gw_remote "Reading claims on $gw_gateway" claim list "$@" || return 1
-  gw_claims_output=$gw_remote_output
+  for line in "${(@f)gw_remote_output}"; do
+    [[ -n $line ]] || continue
+    fields=("${(@ps:\t:)line}")
+    [[ ${fields[5]:-} != <-> ]] || (( fields[5] > EPOCHSECONDS )) || continue
+    kept+=("$line")
+  done
+  gw_claims_output=${(F)kept}
 }
 
 gw_claim_age() {
@@ -22,16 +32,44 @@ gw_claim_age() {
   REPLY="$REPLY ago"
 }
 
-# Describes one claim line: service, name, since, message
+# Sets REPLY to ", for 1h 20m more" for an until time, or to nothing
+gw_claim_left() {
+  REPLY=''
+  [[ $1 == <-> ]] || return 0
+  gw_duration_label $(( $1 > EPOCHSECONDS ? $1 - EPOCHSECONDS : 0 ))
+  REPLY=", for $REPLY more"
+}
+
+# Describes one claim line: service, name, since, message, until
 gw_claim_warning() {
   local -a fields=("${(@ps:\t:)1}")
+  local age
   gw_claim_age "${fields[3]:-}"
-  REPLY="${fields[1]} is claimed by ${fields[2]}${REPLY:+ $REPLY}${fields[4]:+: ${fields[4]}}"
+  age=$REPLY
+  gw_claim_left "${fields[5]:-}"
+  REPLY="${fields[1]} is claimed by ${fields[2]}${age:+ $age}$REPLY${fields[4]:+: ${fields[4]}}"
+}
+
+# Warnings for the claims in gw_claims_output that someone else holds, in gw_others_claims
+typeset -ga gw_others_claims=()
+gw_find_others_claims() {
+  local me line
+  local -a fields
+  gw_others_claims=()
+  gw_person
+  me=$REPLY
+  for line in "${(@f)gw_claims_output}"; do
+    [[ -n $line ]] || continue
+    fields=("${(@ps:\t:)line}")
+    [[ ${fields[2]} != "$me" ]] || continue
+    gw_claim_warning "$line"
+    gw_others_claims+=("$REPLY")
+  done
 }
 
 # One line per claim, grouping the services someone claimed together
 gw_print_claims() {
-  local me line key who
+  local me line key who left
   local -a fields order=()
   local -A services=()
   [[ -n $gw_claims_output ]] || return 0
@@ -40,39 +78,22 @@ gw_print_claims() {
   for line in "${(@f)gw_claims_output}"; do
     [[ -n $line ]] || continue
     fields=("${(@ps:\t:)line}")
-    key="${fields[2]}"$'\t'"${fields[3]:-}"$'\t'"${fields[4]:-}"
+    key="${fields[2]}"$'\t'"${fields[3]:-}"$'\t'"${fields[4]:-}"$'\t'"${fields[5]:-}"
     (( ${+services[$key]} )) || order+=("$key")
     services[$key]+="${services[$key]:+, }${fields[1]}"
   done
   for key in "${order[@]}"; do
     fields=("${(@ps:\t:)key}")
+    gw_claim_left "${fields[4]:-}"
+    left=$REPLY
     gw_claim_age "${fields[2]}"
     if [[ ${fields[1]} == "$me" ]]; then
       who="${E[muted]}You claimed"
     else
       who="${E[caution]}${fields[1]} claimed"
     fi
-    print -u2 -r -- "${I[claim]:+${I[claim]} }$who ${services[$key]}${REPLY:+ $REPLY}${fields[3]:+: ${fields[3]}}${E[reset]}"
+    print -u2 -r -- "${I[claim]:+${I[claim]} }$who ${services[$key]}${REPLY:+ $REPLY}$left${fields[3]:+: ${fields[3]}}${E[reset]}"
   done
-}
-
-gw_can_ask() {
-  [[ -t 0 && -t 2 ]]
-}
-
-# Asks a yes/no question; an empty answer takes the default, y or n
-gw_ask_yes() {
-  local question=$1 default=$2 answer=''
-  print -u2 -n -r -- "${E[bold]}$question${E[reset]} "
-  read -r answer || answer=''
-  [[ -n $answer ]] || answer=$default
-  [[ $answer == [yY]* ]]
-}
-
-gw_ask_text() {
-  print -u2 -n -r -- "${E[bold]}$1${E[reset]} "
-  REPLY=''
-  read -r REPLY || REPLY=''
 }
 
 # Goes ahead over someone else's work only with --yes or a yes from a terminal

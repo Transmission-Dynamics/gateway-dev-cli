@@ -105,6 +105,12 @@ gw_show_failed_log() {
   gw_hint "${GW_STEP_INDENT}Full output:" "$kept"
 }
 
+# With GW_TRACE=1, shows each ssh call gw makes
+gw_trace() {
+  [[ ${GW_TRACE:-0} == 1 ]] || return 0
+  print -u2 -r -- "${E[muted]}trace: $*${E[reset]}"
+}
+
 gw_remote() {
   local label=$1 script=$2 exit_code=0 output_file error_file line
   shift 2
@@ -114,6 +120,7 @@ gw_remote() {
   error_file=$REPLY
 
   gw_prepare_ssh
+  gw_trace "ssh $gw_gateway sh -s --${@:+ ${(j: :)${(@q-)@}}} < lib/remote/$script.sh"
   gw_spinner_start '' "$label" "$error_file"
   ssh -o BatchMode=yes "${GW_SSH_OPTIONS[@]}" "$gw_gateway" sh -s -- "${(@qq)@}" \
     < "$GW_ROOT/lib/remote/$script.sh" > "$output_file" 2> "$error_file" || exit_code=$?

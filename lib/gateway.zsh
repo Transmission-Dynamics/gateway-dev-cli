@@ -116,6 +116,7 @@ gw_require_gateway_argument() {
 gw_interactive_ssh() {
   local exit_code=0
   gw_prepare_ssh
+  gw_trace "ssh ${(j: :)${(@q-)@}}"
   ssh "${GW_SSH_OPTIONS[@]}" "$@" || exit_code=$?
   if (( exit_code == 255 )); then
     gw_error "Cannot reach $gw_gateway over ssh."

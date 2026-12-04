@@ -80,6 +80,15 @@ test_link_refuses_a_repo_without_a_deploy_script() {
   assert_contains "$gw_stderr" 'No package.json with a deploy script'
 }
 
+test_link_refuses_a_path_with_spaces() {
+  mkdir -p "$HOME/my repos/rest-api"
+  print -r -- '{ "scripts": { "deploy": "echo deploy" } }' > "$HOME/my repos/rest-api/package.json"
+  run_gw link rest-api "$HOME/my repos/rest-api"
+  assert_exit 1
+  assert_contains "$gw_stderr" 'A repo path cannot contain spaces: ~/my repos/rest-api'
+  assert_missing "$(config_file repos)"
+}
+
 test_link_relinking_moves_the_service_to_the_new_repo() {
   given_repo rest-api
   given_repo other
@@ -119,6 +128,14 @@ test_target_add_refuses_duplicates_and_missing_directories() {
   run_gw target add other "$HOME/nowhere/target"
   assert_exit 1
   assert_contains "$gw_stderr" 'No such directory'
+}
+
+test_target_add_refuses_a_path_with_spaces() {
+  mkdir -p "$HOME/my repos/rest/scripts"
+  run_gw target add rest "$HOME/my repos/rest/scripts/target"
+  assert_exit 1
+  assert_contains "$gw_stderr" 'A target path cannot contain spaces: ~/my repos/rest/scripts/target'
+  assert_missing "$(config_file targets)"
 }
 
 test_target_unknown_action_is_a_usage_error() {

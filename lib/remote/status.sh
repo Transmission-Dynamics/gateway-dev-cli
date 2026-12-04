@@ -77,6 +77,9 @@ for service in "$@"; do
       [ "$(sed -n 's/^version_mtime=//p' "$record")" = "$deployed_epoch" ]; then
       deployed_by=$(sed -n 's/^name=//p' "$record")
       [ -n "$deployed_by" ] || deployed_by='-'
+      # A + marks a deploy that had uncommitted changes on top of the commit
+      dirty=$(sed -n 's/^dirty=//p' "$record")
+      [ "${dirty:-0}" = 0 ] || commit="$commit+"
     fi
   else
     commit='-'

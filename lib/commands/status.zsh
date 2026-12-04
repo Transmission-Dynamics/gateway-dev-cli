@@ -6,7 +6,8 @@ gw_command status \
   flag '-w --watch' 'Refresh every few seconds until Ctrl+C' \
   note 'Without services, lists what is deployed, most recent deploy first. Disabled services and' \
   note 'folders that no unit runs are hidden unless you add --all or name them.' \
-  note 'DEPLOYED BY is filled in for deploys made with gw deploy.' \
+  note 'DEPLOYED BY is filled in for deploys made with gw deploy. A + after the commit means' \
+  note 'uncommitted changes were deployed on top of it.' \
   note 'Claims made with gw claim are listed below the table.' \
   example 'gw status alpha' \
   example 'gw status alpha --all --verbose' \

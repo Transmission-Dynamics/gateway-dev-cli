@@ -272,3 +272,36 @@ test_deploy_refuses_while_another_deploy_of_the_repo_runs() {
   assert_exit 0
   assert_missing "$lock"
 }
+
+test_deploy_with_uncommitted_changes_shows_a_plus_in_status() {
+  given_alias alpha td@alpha.local
+  given_gateway_health
+  given_repo rest-api
+  given_remote_unit rest-api
+  print -r -- 'work in progress' > "$HOME/repos/rest-api/wip.txt"
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_contains "$gw_stderr" "gw status shows ${$(repo_commit rest-api)[1,8]}+"
+  assert_contains "$(cat "$GW_TEST_DIR/jrd/rest-api/.gw-deployed-by")" 'dirty=1'
+  run_gw status alpha
+  assert_contains "$gw_stdout" "rest-api  ${$(repo_commit rest-api)[1,8]}+"
+}
+
+test_clean_deploy_shows_no_plus_in_status() {
+  given_alias alpha td@alpha.local
+  given_gateway_health
+  given_repo rest-api
+  given_remote_unit rest-api
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_contains "$(cat "$GW_TEST_DIR/jrd/rest-api/.gw-deployed-by")" 'dirty=0'
+  run_gw status alpha
+  assert_contains "$gw_stdout" "rest-api  ${$(repo_commit rest-api)[1,8]} "
+}
+
+test_status_verbose_explains_the_plus() {
+  given_alias alpha td@alpha.local
+  given_remote_service rest-api a1b2c3d4e5f60718
+  run_gw status alpha --verbose
+  assert_contains "$gw_stdout" 'COMMIT+  deployed with uncommitted changes on top of that commit'
+}

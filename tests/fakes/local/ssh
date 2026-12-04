@@ -24,10 +24,10 @@ esac
 case "$*" in
   '') echo "interactive shell on $address"; exit 0 ;;
   *'exec /usr/jrd/scripts/show_logs.sh'*)
-    sh -n -c "$*" || exit 2
+    dash -n -c "$*" || exit 2
     if [ -f "$GW_TEST_DIR/no-show-logs" ]; then echo "journalctl stream from $address"; else echo "log stream from $address"; fi
     exit 0
     ;;
 esac
 
-PATH="$GW_TEST_FAKES/remote:$PATH" GW_APPS_DIR="$GW_TEST_DIR/jrd" GW_TABLES_DIR="$GW_TEST_DIR/tables" GW_PROC_DIR="$GW_TEST_DIR/proc" sh -c "$*"
+PATH="$GW_TEST_FAKES/remote:$PATH" GW_APPS_DIR="$GW_TEST_DIR/jrd" GW_TABLES_DIR="$GW_TEST_DIR/tables" GW_PROC_DIR="$GW_TEST_DIR/proc" dash -c "$*"

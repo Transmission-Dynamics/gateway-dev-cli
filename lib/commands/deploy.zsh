@@ -19,6 +19,7 @@ gw_command deploy \
 GW_DEPLOY_COMMAND=(npm run deploy)
 GW_DEPLOY_LOCAL_FILES=(.npmrc .env)
 GW_DEPLOY_LOCK_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/gw/deploys
+GW_DEPLOY_NOTIFY_SECONDS=${GW_NOTIFY_AFTER:-60}
 
 typeset -ga deploy_services=() deploy_finished=()
 typeset -gA deploy_repos=() deploy_refs=() deploy_commits=() deploy_sources=() deploy_changes=() deploy_target_files=()
@@ -26,6 +27,7 @@ typeset -g deploy_worktree='' deploy_worktree_repo=''
 typeset -ga deploy_locks=()
 typeset -ga deploy_others=()
 typeset -g deploy_claim=0 deploy_claim_message=''
+typeset -gi deploy_started=0
 
 cmd_deploy() {
   local retry="gw deploy ${(j: :)${(q-)@}} --yes"
@@ -45,6 +47,7 @@ cmd_deploy() {
   gw_require_reachable
   deploy_confirm_over_others "$retry"
   gw_on_exit deploy_cleanup
+  deploy_started=$SECONDS
   local service
   for service in "${deploy_services[@]}"; do
     if [[ -n ${deploy_refs[$service]:-} ]]; then
@@ -55,6 +58,7 @@ cmd_deploy() {
     deploy_finished+=("$service")
   done
 
+  deploy_notify "Deployed ${(j:, :)deploy_finished} to $gw_gateway"
   print -u2
   gw_show_status "${deploy_finished[@]}" || exit 1
 }
@@ -197,26 +201,21 @@ deploy_print_plan() {
 
 # Lists the services someone else deployed last or claimed, from status lines and the claims read
 deploy_find_others() {
-  local status_lines=$1 line
+  local status_lines=$1 line me
   local -a fields
   deploy_others=()
+  gw_person
+  me=$REPLY
   for line in "${(@f)status_lines}"; do
     [[ -n $line ]] || continue
     fields=("${(@ps:\t:)line}")
     (( ${deploy_services[(Ie)${fields[1]}]} )) || continue
-    deploy_person "${fields[1]}"
-    if [[ ${fields[4]} != - && ${fields[4]} != "$REPLY" ]]; then
+    if [[ ${fields[4]} != - && ${fields[4]} != "$me" ]]; then
       deploy_others+=("${fields[1]} was deployed by ${fields[4]} on ${fields[3]} (${fields[2]})")
     fi
   done
-  for line in "${(@f)gw_claims_output}"; do
-    [[ -n $line ]] || continue
-    fields=("${(@ps:\t:)line}")
-    deploy_person "${fields[1]}"
-    [[ ${fields[2]} != "$REPLY" ]] || continue
-    gw_claim_warning "$line"
-    deploy_others+=("$REPLY")
-  done
+  gw_find_others_claims
+  deploy_others+=("${gw_others_claims[@]}")
 }
 
 deploy_confirm_over_others() {
@@ -234,10 +233,6 @@ deploy_confirm_over_others() {
     deploy_claim=1
     deploy_claim_message=$REPLY
   fi
-}
-
-deploy_person() {
-  gw_person "${deploy_repos[$1]}"
 }
 
 deploy_style_plan_cell() {
@@ -267,7 +262,7 @@ deploy_working_copy() {
 
   deploy_heading "$service"
   if (( deploy_changes[$service] > 0 )); then
-    gw_warn "$GW_STEP_INDENT${deploy_changes[$service]} uncommitted changes are deployed too; gw status will still show ${deploy_commits[$service][1,8]}"
+    gw_warn "$GW_STEP_INDENT${deploy_changes[$service]} uncommitted changes are deployed too; gw status shows ${deploy_commits[$service][1,8]}+"
   fi
 
   for target_file in "${target_files[@]}"; do
@@ -362,12 +357,12 @@ deploy_unlock_repos() {
 
 deploy_record() {
   local service=$1 name REPLY
-  deploy_person "$service"
+  gw_person
   name=$REPLY
-  gw_remote "Recording who deployed $service" mark-deployed "$service" "$name" ||
+  gw_remote "Recording who deployed $service" mark-deployed "$service" "$name" "${deploy_changes[$service]:-0}" "$EPOCHSECONDS" ||
     gw_warn "Could not record who deployed $service, gw status will show - for it"
   (( deploy_claim )) || return 0
-  if gw_remote "Claiming $service" claim set "$name" "$EPOCHSECONDS" "$deploy_claim_message" "$service"; then
+  if gw_remote "Claiming $service" claim set "$name" "$EPOCHSECONDS" '' "$deploy_claim_message" "$service"; then
     gw_ok "Claimed ${E[service]}$service${E[reset]}"
   else
     gw_warn "Could not claim $service"
@@ -381,6 +376,7 @@ deploy_failed() {
   position=${deploy_services[(Ie)$service]}
   not_started=("${(@)deploy_services[position + 1,-1]}")
 
+  deploy_notify "Deploy of $service to $gw_gateway failed"
   print -u2
   gw_error "Deploy of $service failed, stopping."
   (( ${#not_started} == 0 )) || gw_note "Not started: ${(j:, :)not_started}"
@@ -390,6 +386,13 @@ deploy_failed() {
     gw_show_status "${deploy_finished[@]}" || true
   fi
   exit 1
+}
+
+# A macOS notification when a long deploy ends, so you can look away meanwhile
+deploy_notify() {
+  (( SECONDS - deploy_started >= GW_DEPLOY_NOTIFY_SECONDS )) && [[ -t 2 ]] || return 0
+  whence -p osascript > /dev/null || return 0
+  osascript -e "display notification \"${1//\"/}\" with title \"gw deploy\"" > /dev/null 2>&1 || true
 }
 
 deploy_remove_worktree() {

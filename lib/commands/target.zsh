@@ -76,6 +76,7 @@ target_add() {
 
   [[ $name != *[[:space:]]* && $name != \#* ]] ||
     gw_die "A target name cannot contain spaces or start with #: $name"
+  [[ $target_file != *[[:space:]]* ]] || gw_die "A target path cannot contain spaces: $target_path"
   [[ -z $env_var || $env_var =~ '^[A-Za-z_][A-Za-z0-9_]*$' ]] ||
     gw_die "Not a valid environment variable name: $env_var"
   ! gw_config_has "$GW_TARGETS" "$name" "$target_path" ||

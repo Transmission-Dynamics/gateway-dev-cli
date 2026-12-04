@@ -1,0 +1,2 @@
+#!/bin/sh
+printf '%s\n' "$*" >> "$GW_TEST_DIR/osascript.log"

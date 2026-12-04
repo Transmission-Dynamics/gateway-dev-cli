@@ -141,3 +141,53 @@ test_deploy_dry_run_warns_about_others_and_asks_nothing() {
   assert_contains "$gw_stderr" 'rest-api is claimed by Piotr Nowak'
   assert_contains "$gw_stderr" 'A real run asks before deploying over them.'
 }
+
+test_your_claims_are_yours_whatever_name_a_repo_sets_locally() {
+  given_claim_setup
+  given_repo rest-api
+  git -C "$HOME/repos/rest-api" config user.name 'Work Name'
+  given_claim rest-api 'Test User' 60
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_lacks "$gw_stderr" 'claimed by'
+  assert_contains "$(cat "$GW_TEST_DIR/jrd/rest-api/.gw-deployed-by")" 'name=Test User'
+}
+
+test_claim_for_a_time_stores_when_it_ends() {
+  given_claim_setup
+  run_gw claim alpha rest-api --for 2h -m 'testing MTv2'
+  assert_exit 0
+  local until
+  until=$(claim_file rest-api | sed -n 's/^until=//p')
+  [[ $until == <-> ]] || fail "expected an until time, got: $until"
+  (( until - EPOCHSECONDS > 7190 && until - EPOCHSECONDS <= 7200 )) || fail "expected about 2h from now, got: $until"
+}
+
+test_claim_for_needs_a_time() {
+  given_claim_setup
+  run_gw claim alpha rest-api --for soon
+  assert_exit 2
+  assert_contains "$gw_stderr" 'Not a time like 30m, 2h or 1d: soon'
+}
+
+test_claim_with_a_time_left_shows_it() {
+  given_claim_setup
+  given_repo rest-api
+  given_claim rest-api 'Piotr Nowak' 60 'testing MTv2' 7230
+  run_gw status alpha
+  assert_contains "$gw_stderr" 'Piotr Nowak claimed rest-api 1m'
+  assert_contains "$gw_stderr" 'ago, for 2h 00m more: testing MTv2'
+  run_gw deploy alpha --dry-run rest-api
+  assert_contains "$gw_stderr" 'ago, for 2h 00m more: testing MTv2'
+}
+
+test_claim_that_ran_out_is_ignored() {
+  given_claim_setup
+  given_repo rest-api
+  given_claim rest-api 'Piotr Nowak' 7300 'testing MTv2' -100
+  run_gw status alpha
+  assert_lacks "$gw_stderr" 'Piotr Nowak'
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_lacks "$gw_stderr" 'claimed by'
+}

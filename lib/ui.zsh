@@ -147,3 +147,22 @@ gw_die_with_hint() {
   gw_hint "$2" "$3"
   exit 1
 }
+
+gw_can_ask() {
+  [[ -t 0 && -t 2 ]]
+}
+
+# Asks a yes/no question; an empty answer takes the default, y or n
+gw_ask_yes() {
+  local question=$1 default=$2 answer=''
+  print -u2 -n -r -- "${E[bold]}$question${E[reset]} "
+  read -r answer || answer=''
+  [[ -n $answer ]] || answer=$default
+  [[ $answer == [yY]* ]]
+}
+
+gw_ask_text() {
+  print -u2 -n -r -- "${E[bold]}$1${E[reset]} "
+  REPLY=''
+  read -r REPLY || REPLY=''
+}

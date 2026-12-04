@@ -13,6 +13,7 @@ test_conventions_every_script_parses() {
   done
   for file in $(repo_sh_files); do
     sh -n "$file" || fail "sh syntax error in ${file#$GW_REPO/}"
+    dash -n "$file" || fail "dash syntax error in ${file#$GW_REPO/}"
   done
 }
 

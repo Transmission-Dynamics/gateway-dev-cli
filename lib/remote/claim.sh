@@ -15,14 +15,15 @@ case $action in
     for service in "$@"; do
       file=$service/.gw-claim
       [ -f "$file" ] || continue
-      printf '%s\t%s\t%s\t%s\n' "$service" "$(field name "$file")" "$(field since "$file")" "$(field message "$file")"
+      printf '%s\t%s\t%s\t%s\t%s\n' "$service" "$(field name "$file")" "$(field since "$file")" "$(field message "$file")" "$(field until "$file")"
     done
     ;;
   set)
     name=$(one_line "$1")
     since=$2
-    message=$(one_line "$3")
-    shift 3
+    until=$3
+    message=$(one_line "$4")
+    shift 4
     [ $# -gt 0 ] || set -- $(for dir in */; do [ -f "$dir/version" ] && echo "${dir%/}"; done)
     failed=0
     for service in "$@"; do
@@ -31,7 +32,7 @@ case $action in
         failed=1
         continue
       fi
-      printf 'name=%s\nsince=%s\nmessage=%s\n' "$name" "$since" "$message" > "$service/.gw-claim.tmp" &&
+      printf 'name=%s\nsince=%s\nuntil=%s\nmessage=%s\n' "$name" "$since" "$until" "$message" > "$service/.gw-claim.tmp" &&
         mv "$service/.gw-claim.tmp" "$service/.gw-claim" && echo "$service"
     done
     exit $failed
