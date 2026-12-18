@@ -13,6 +13,8 @@ GW_LOGS_SCRIPT=/usr/jrd/scripts/show_logs.sh
 GW_LOGS_DEFAULT_SERVICE=transceiver
 GW_LOGS_DEFAULT_LINES=50
 
+typeset -g logs_as_root=''
+
 cmd_logs() {
   gw_parse_arguments logs "$@"
   local -a journal_options=() services=()
@@ -37,7 +39,7 @@ cmd_logs() {
   local -a tty=()
   if [[ -t 0 ]]; then tty=(-t); fi
   gw_interactive_ssh "${tty[@]}" "$gw_gateway" \
-    "if [ -x $GW_LOGS_SCRIPT ]; then exec $GW_LOGS_SCRIPT $options; else exec journalctl $options; fi"
+    "if [ -x $GW_LOGS_SCRIPT ]; then exec $logs_as_root$GW_LOGS_SCRIPT $options; else exec ${logs_as_root}journalctl $options; fi"
 }
 
 logs_check_services() {
@@ -48,6 +50,7 @@ logs_check_services() {
   for line in "${(@f)gw_remote_output}"; do
     fields=("${(@ps:\t:)line}")
     case ${fields[1]} in
+      needs_root) logs_as_root='sudo -n ' ;;
       unit) known+=("${fields[2]}") ;;
       quiet) quiet+=("${fields[2]}") ;;
       journal_age) journal_age=${fields[2]} ;;

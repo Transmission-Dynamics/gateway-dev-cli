@@ -295,6 +295,28 @@ test_logs_fall_back_to_journalctl_without_show_logs() {
   assert_contains "$(ssh_log)" 'else exec journalctl -u td-transceiver.service -n 50 -f; fi'
 }
 
+test_logs_use_sudo_when_the_journal_is_not_readable() {
+  given_alias alpha td@alpha.local
+  given_remote_unit transceiver
+  mkdir -p "$GW_TEST_DIR/journal"
+  print -r -- 'ts=1 msg=hello' > "$GW_TEST_DIR/journal/td-transceiver.service"
+  touch "$GW_TEST_DIR/no-show-logs" "$GW_TEST_DIR/journal-unreadable"
+  run_gw logs alpha
+  assert_exit 0
+  assert_lacks "$gw_stderr" 'wrote nothing'
+  assert_contains "$(ssh_log)" 'else exec sudo -n journalctl -u td-transceiver.service -n 50 -f; fi'
+}
+
+test_logs_say_when_even_sudo_cannot_read_the_journal() {
+  given_alias alpha td@alpha.local
+  given_remote_unit transceiver
+  touch "$GW_TEST_DIR/journal-unreadable" "$GW_TEST_DIR/journal-unreadable-by-root"
+  run_gw logs alpha
+  assert_exit 1
+  assert_contains "$gw_stderr" 'may not read the journal on this gateway, not even with sudo'
+  assert_lacks "$(ssh_log)" show_logs.sh
+}
+
 test_logs_of_several_services_since_a_time_without_following() {
   given_alias alpha td@alpha.local
   given_remote_unit rest-api
