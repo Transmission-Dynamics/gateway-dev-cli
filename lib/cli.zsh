@@ -69,6 +69,7 @@ gw_main() {
   command=${GW_COMMAND_ALIASES[$command]:-$command}
   gw_require_command "$command"
   if [[ $command == session ]]; then gw_help_fd=2; fi
+  [[ $command == (update|doctor) ]] || gw_watch_for_release
   "cmd_$command" "$@"
 }
 

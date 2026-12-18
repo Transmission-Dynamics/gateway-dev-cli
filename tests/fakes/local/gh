@@ -3,6 +3,7 @@ echo "gh $*" >> "$GW_TEST_DIR/gh.log"
 case $1 in
   auth) [ -z "${GW_TEST_GH_SIGNED_OUT:-}" ] ;;
   release)
+    sleep "${GW_TEST_GH_SECONDS:-0}"
     action=$2
     shift 2
     case $1 in -*) tag='' ;; *) tag=$1 ;; esac

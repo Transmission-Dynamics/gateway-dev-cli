@@ -7,6 +7,11 @@ setopt err_exit no_unset pipe_fail
 repo=${GW_RELEASE_REPO:-Transmission-Dynamics/gateway-dev-cli}
 install_dir=${GW_INSTALL_DIR:-$HOME/.local/share/gw}
 wanted=${1:-latest}
+only_find=0
+if [[ $wanted == --find ]]; then
+  only_find=1
+  wanted=latest
+fi
 label=$wanted
 [[ $wanted != latest ]] || label='the latest release'
 
@@ -58,6 +63,10 @@ else
 fi
 
 find_with_$source
+if (( only_find )); then
+  print -r -- "$release_tag"
+  exit 0
+fi
 if [[ $release_tag == "${GW_CURRENT_VERSION:-}" ]]; then
   print -u2 -r -- "✓ gw $release_tag is already installed"
   exit 0

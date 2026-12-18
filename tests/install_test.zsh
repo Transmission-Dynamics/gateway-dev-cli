@@ -76,7 +76,7 @@ test_install_keeps_the_previous_zshrc_next_to_it() {
 given_installed_release() {
   local version=$1 release=$HOME/.local/share/gw/$1
   mkdir -p "$release"
-  cp -R "$GW_REPO"/{bin,lib,shell,examples,install.sh,uninstall.sh} "$release/"
+  cp -R "$GW_REPO"/{bin,lib,shell,examples,get.sh,install.sh,uninstall.sh} "$release/"
   print -r -- "$version" > "$release/VERSION"
   "$release/install.sh" > /dev/null 2>&1 || fail "install.sh of $version failed"
 }

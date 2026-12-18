@@ -23,7 +23,8 @@ You need zsh, `git`, `npm`, ssh keys for the gateways, and access to this repo. 
 gh api repos/Transmission-Dynamics/gateway-dev-cli/contents/get.sh -H 'Accept: application/vnd.github.raw' | zsh
 ```
 
-Open a new terminal and run `gw doctor` to check the setup. Update with `gw update`. Remove with
+Open a new terminal and run `gw doctor` to check the setup. Update with `gw update`; gw looks for a
+new release once a day and tells you when there is one. Remove with
 `~/.local/share/gw/current/uninstall.sh` (your config is kept).
 
 ## 🔧 Set up once

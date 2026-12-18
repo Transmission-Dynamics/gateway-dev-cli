@@ -45,6 +45,8 @@ doctor_check_install() {
     gw_ok "gw on your PATH runs $(gw_shorten_path "$GW_ROOT")"
   fi
 
+  doctor_check_release
+
   local sourced
   sourced=$(gw_zshrc_block_source "$zshrc")
   if [[ -n $sourced && ${sourced:A} == ${GW_ROOT:A}/shell/gw.zsh ]]; then
@@ -63,6 +65,18 @@ doctor_check_install() {
     gw_ok "${(j:, :)GW_DOCTOR_TOOLS} are installed"
   else
     doctor_problem "Not installed: ${(j:, :)missing}" 'Install them, for example with:' "brew install ${missing[*]}"
+  fi
+}
+
+doctor_check_release() {
+  [[ -f $GW_ROOT/VERSION ]] || return 0
+  local version=$(< "$GW_ROOT/VERSION")
+  if ! gw_fetch_latest_release; then
+    doctor_warning 'Could not check GitHub for a newer gw' 'Check your login with:' 'gh auth status'
+  elif gw_newer_release; then
+    doctor_warning "gw $version is out of date, the latest is $REPLY" 'Update with:' 'gw update'
+  else
+    gw_ok "gw $version is the latest release"
   fi
 }
 

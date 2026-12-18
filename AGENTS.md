@@ -31,6 +31,7 @@ lib/activity.zsh         spinner, steps, gw_remote, gw_watch
 lib/status.zsh           status table and states
 lib/targets.zsh          target files and their backups during a deploy
 lib/install.zsh          the gw block in ~/.zshrc, shared by install.sh and uninstall.sh
+lib/release.zsh          daily check for a newer release, shared with gw doctor
 lib/commands/<name>.zsh  one file per command, loaded automatically
 lib/remote/<name>.sh     POSIX sh scripts run on the gateway
 shell/gw.zsh             sourced by ~/.zshrc: gw function, prompt, completion

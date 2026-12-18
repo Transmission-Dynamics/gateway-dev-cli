@@ -123,3 +123,86 @@ test_readme_pictures_are_drawn_from_real_output() {
     grep -q "docs/$picture.svg" "$GW_REPO/README.md" || fail "README.md does not show docs/$picture.svg"
   done
 }
+
+run_installed_gw() {
+  GW_BIN=$HOME/.local/bin/gw run_gw_answering '' "$@"
+}
+
+given_latest_release_seen() {
+  mkdir -p "$HOME/.cache/gw"
+  print -r -- "$1" > "$HOME/.cache/gw/latest-release"
+}
+
+wait_for_latest_release() {
+  local waited=0
+  while [[ $(cat "$HOME/.cache/gw/latest-release" 2> /dev/null) != "$1" ]]; do
+    (( waited++ < 100 )) || fail "the latest release never became $1"
+    sleep 0.1
+  done
+}
+
+test_an_old_gw_says_a_newer_release_is_available() {
+  given_installed_release v1.9.0
+  given_release v1.10.0
+  run_installed_gw alias
+  wait_for_latest_release v1.10.0
+  run_installed_gw alias
+  assert_exit 0
+  assert_contains "$gw_output" 'gw v1.10.0 is available, you have v1.9.0. Update with: gw update'
+  assert_equals 1 "$(grep -c 'release view' "$GW_TEST_DIR/gh.log")"
+}
+
+test_the_release_check_outlives_a_closed_terminal() {
+  given_installed_release v1.0.0
+  given_release v1.2.0
+  GW_TEST_GH_SECONDS=1 script -q /dev/null "$HOME/.local/bin/gw" alias < /dev/null > /dev/null
+  wait_for_latest_release v1.2.0
+}
+
+test_the_release_check_runs_again_after_a_day() {
+  given_installed_release v1.0.0
+  given_release v1.2.0
+  given_latest_release_seen v1.0.0
+  touch -t 202001010000 "$HOME/.cache/gw/latest-release"
+  run_installed_gw alias
+  wait_for_latest_release v1.2.0
+}
+
+test_a_current_gw_says_nothing_about_releases() {
+  given_installed_release v1.10.0
+  given_latest_release_seen v1.10.0
+  run_installed_gw alias
+  assert_lacks "$gw_output" 'is available'
+  given_latest_release_seen v1.9.0
+  run_installed_gw alias
+  assert_lacks "$gw_output" 'is available'
+}
+
+test_a_failed_release_check_is_silent_and_waits_a_day() {
+  given_installed_release v1.0.0
+  export GW_TEST_GH_SIGNED_OUT=1 GITHUB_TOKEN=''
+  run_installed_gw alias
+  assert_exit 0
+  assert_lacks "$gw_output" 'Sign in'
+  [[ -f $HOME/.cache/gw/latest-release ]] || fail 'the check was not recorded'
+}
+
+test_scripts_are_not_told_about_releases() {
+  given_installed_release v1.0.0
+  given_latest_release_seen v1.2.0
+  GW_BIN=$HOME/.local/bin/gw run_gw alias
+  assert_lacks "$gw_stderr" 'is available'
+}
+
+test_doctor_says_whether_gw_is_the_latest_release() {
+  given_installed_release v1.0.0
+  : > "$(config_file aliases)"
+  given_release v1.0.0
+  GW_BIN=$HOME/.local/bin/gw run_gw doctor
+  assert_contains "$gw_stderr" '✓ gw v1.0.0 is the latest release'
+  given_release v1.2.0
+  GW_BIN=$HOME/.local/bin/gw run_gw doctor
+  assert_contains "$gw_stderr" '! gw v1.0.0 is out of date, the latest is v1.2.0'
+  GW_TEST_GH_SIGNED_OUT=1 GITHUB_TOKEN='' GW_BIN=$HOME/.local/bin/gw run_gw doctor
+  assert_contains "$gw_stderr" '! Could not check GitHub for a newer gw'
+}
