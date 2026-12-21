@@ -19,6 +19,7 @@ sandbox_enter() {
   export GW_TEST_FAKES=$TESTS_DIR/fakes
   export HOME=$GW_TEST_DIR/home
   export XDG_CONFIG_HOME=$HOME/.config
+  export NVM_DIR=$HOME/.nvm
   export TMPDIR=$GW_TEST_DIR/tmp
   export PATH=$GW_TEST_FAKES/local:$PATH
   export GIT_CONFIG_GLOBAL=$GW_TEST_DIR/gitconfig
@@ -251,4 +252,19 @@ SCRIPT
 
 updater_log() {
   cat "$GW_TEST_DIR/updater.log" 2> /dev/null
+}
+
+given_nvm_node() {
+  local version=$1 bin=$NVM_DIR/versions/node/v$1/bin
+  mkdir -p "$bin"
+  print -r -- '#!/bin/sh' > "$bin/node"
+  chmod +x "$bin/node"
+  [[ -f $NVM_DIR/nvm.sh ]] || cat > "$NVM_DIR/nvm.sh" <<'NVM'
+nvm() {
+  [ "$1" = which ] || return 1
+  node=$NVM_DIR/versions/node/v$3/bin/node
+  [ -x "$node" ] || { echo "N/A: version \"v$3\" is not yet installed."; return 1; }
+  echo "$node"
+}
+NVM
 }

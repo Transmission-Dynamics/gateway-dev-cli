@@ -2,6 +2,7 @@
 service=$(cat .service-name 2>/dev/null || basename "$PWD")
 target=$(cat scripts/target 2>/dev/null)
 printf '%s\t%s\t%s\t%s\n' "$service" "$*" "$target" "$PWD" >> "$GW_TEST_DIR/npm.log"
+printf '%s\t%s\n' "$service" "$(command -v node)" >> "$GW_TEST_DIR/node.log"
 echo "> fake npm $* for $service"
 
 if [ -f "$GW_TEST_DIR/npm-pause" ]; then

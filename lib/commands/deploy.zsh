@@ -5,16 +5,19 @@ gw_command deploy \
   flag '-n --dry-run' 'Show what would be deployed and change nothing' \
   flag '-v --verbose' 'Stream the full build output instead of a progress line' \
   flag '-y --yes' 'Deploy over services someone else deployed or claimed without asking' \
+  flag '-f --follow' 'Then restart the services that did not restart and follow their logs' \
   note 'Only the services you list are deployed, in the order of gw link.' \
   note 'Each repo is pointed at the gateway only while its npm run deploy runs; the target' \
   note 'file is put back afterwards, also when the deploy fails or you press Ctrl+C.' \
+  note 'A repo with an .nvmrc is built with that Node version from nvm.' \
   note 'A pinned service@commit is built in a temporary git worktree with its own submodules' \
   note 'and npm ci, so your working copy is not touched.' \
   note 'Before deploying over a service someone else deployed or claimed, gw asks whether to go' \
   note 'ahead and then whether to claim the services you deploy (see gw claim).' \
   example 'gw deploy alpha rest-api frontend' \
   example 'gw deploy frontend@74695ef8' \
-  example 'gw deploy alpha --dry-run rest-api frontend@v1.38.0'
+  example 'gw deploy alpha --dry-run rest-api frontend@v1.38.0' \
+  example 'gw deploy alpha rest-api --follow'
 
 GW_DEPLOY_COMMAND=(npm run deploy)
 GW_DEPLOY_LOCAL_FILES=(.npmrc .env)
@@ -23,6 +26,7 @@ GW_DEPLOY_NOTIFY_SECONDS=${GW_NOTIFY_AFTER:-60}
 
 typeset -ga deploy_services=() deploy_finished=()
 typeset -gA deploy_repos=() deploy_refs=() deploy_commits=() deploy_sources=() deploy_changes=() deploy_target_files=()
+typeset -gA deploy_node_dirs=() deploy_began=()
 typeset -g deploy_worktree='' deploy_worktree_repo=''
 typeset -ga deploy_locks=()
 typeset -ga deploy_others=()
@@ -50,6 +54,7 @@ cmd_deploy() {
   deploy_started=$SECONDS
   local service
   for service in "${deploy_services[@]}"; do
+    deploy_began[$service]=$SECONDS
     if [[ -n ${deploy_refs[$service]:-} ]]; then
       deploy_pinned_commit "$service"
     else
@@ -61,6 +66,34 @@ cmd_deploy() {
   deploy_notify "Deployed ${(j:, :)deploy_finished} to $gw_gateway"
   print -u2
   gw_show_status "${deploy_finished[@]}" || exit 1
+  ! gw_has_flag --follow || deploy_follow
+}
+
+deploy_follow() {
+  local line since=0
+  local -a fields follow=() restart=()
+  for line in "${(@f)gw_status_output}"; do
+    [[ -n $line ]] || continue
+    fields=("${(@ps:\t:)line}")
+    (( ! ${GW_STATUS_HIDDEN_STATES[(Ie)${fields[5]}]} )) && [[ ${fields[5]} != 'not installed' ]] || continue
+    follow+=("${fields[1]}")
+    if [[ ${fields[6]} == <-> ]] && (( fields[6] <= SECONDS - deploy_began[${fields[1]}] )); then
+      (( fields[6] <= since )) || since=${fields[6]}
+    elif [[ ${fields[5]} != (idle|done) ]]; then
+      restart+=("${fields[1]}")
+    fi
+  done
+  if (( ${#follow} == 0 )); then
+    gw_note "No deployed service runs as a unit, so there are no logs to follow."
+    return
+  fi
+  print -u2
+  if (( ${#restart} > 0 )); then
+    gw_remote "Restarting ${(j:, :)restart}, the deploy did not" restart "${restart[@]}" || exit 1
+    gw_ok "Restarted ${E[service]}${(j:, :)restart}${E[reset]}"
+  fi
+  deploy_unlock_repos
+  cmd_logs "$gw_gateway" "${follow[@]}" --since "$(( since + 5 ))s"
 }
 
 complete_deploy() {
@@ -150,7 +183,42 @@ deploy_resolve_sources() {
       deploy_changes[$service]=$(git -C "$repo" status --porcelain | wc -l | tr -d ' ')
     fi
     deploy_commits[$service]=$commit
+    deploy_resolve_node "$service" "$short_repo"
   done
+}
+
+deploy_resolve_node() {
+  local service=$1 short_repo=$2 repo=${deploy_repos[$1]} wanted node nvm_dir=${NVM_DIR:-$HOME/.nvm}
+  if [[ -n ${deploy_refs[$service]:-} ]]; then
+    wanted=$(git -C "$repo" show "${deploy_commits[$service]}:.nvmrc" 2> /dev/null) || wanted=''
+  elif [[ -f $repo/.nvmrc ]]; then
+    wanted=$(< "$repo/.nvmrc")
+  fi
+  wanted=${wanted//[[:space:]]/}
+  [[ -n $wanted ]] || return 0
+  if [[ ! -f $nvm_dir/nvm.sh ]]; then
+    gw_warn "$service asks for Node $wanted in .nvmrc, but nvm is not installed; it is built with the Node on your PATH"
+    return 0
+  fi
+  node=$(NVM_DIR=$nvm_dir zsh -fc 'source "$NVM_DIR/nvm.sh" --no-use && nvm which --silent "$1"' gw "$wanted" 2> /dev/null) || node=''
+  [[ $node == /* ]] ||
+    gw_die_with_hint "$service needs Node $wanted from .nvmrc in $short_repo, and nvm does not have it." \
+      'Install it with:' "nvm install $wanted"
+  deploy_node_dirs[$service]=${node:h}
+}
+
+deploy_with_node() {
+  local service=$1
+  shift
+  if [[ -n ${deploy_node_dirs[$service]:-} ]]; then
+    env "PATH=${deploy_node_dirs[$service]}:$PATH" "$@"
+  else
+    "$@"
+  fi
+}
+
+deploy_node_label() {
+  [[ -z ${deploy_node_dirs[$1]:-} ]] || print -r -- " with Node ${deploy_node_dirs[$1]:h:t}"
 }
 
 deploy_working_copy_label() {
@@ -272,8 +340,8 @@ deploy_working_copy() {
     gw_write_target "$target_file" "$gw_gateway"
   done
 
-  gw_run_step "Building and deploying (${GW_DEPLOY_COMMAND[*]})" \
-    gw_in_dir "$repo" "${GW_DEPLOY_COMMAND[@]}" || deploy_failed "$service"
+  gw_run_step "Building and deploying$(deploy_node_label "$service") (${GW_DEPLOY_COMMAND[*]})" \
+    gw_in_dir "$repo" deploy_with_node "$service" "${GW_DEPLOY_COMMAND[@]}" || deploy_failed "$service"
 
   gw_restore_backups
   deploy_record "$service"
@@ -315,11 +383,11 @@ deploy_pinned_commit() {
   done
 
   [[ -f $deploy_worktree/package-lock.json ]] || install=(npm install)
-  gw_run_step "[3/5] Installing dependencies (${install[*]})" \
-    gw_in_dir "$deploy_worktree" "${install[@]}" || deploy_failed "$service"
+  gw_run_step "[3/5] Installing dependencies$(deploy_node_label "$service") (${install[*]})" \
+    gw_in_dir "$deploy_worktree" deploy_with_node "$service" "${install[@]}" || deploy_failed "$service"
 
-  gw_run_step "[4/5] Building and deploying (${GW_DEPLOY_COMMAND[*]})" \
-    gw_in_dir "$deploy_worktree" "${GW_DEPLOY_COMMAND[@]}" || deploy_failed "$service"
+  gw_run_step "[4/5] Building and deploying$(deploy_node_label "$service") (${GW_DEPLOY_COMMAND[*]})" \
+    gw_in_dir "$deploy_worktree" deploy_with_node "$service" "${GW_DEPLOY_COMMAND[@]}" || deploy_failed "$service"
 
   gw_run_step '[5/5] Removing the temporary checkout' deploy_remove_worktree || true
 

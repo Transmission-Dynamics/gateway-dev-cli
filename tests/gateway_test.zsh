@@ -36,6 +36,64 @@ test_status_all_and_named_services_show_hidden_ones() {
   assert_contains "$gw_stdout" 'cache    b765d0db'
 }
 
+test_status_of_several_gateways_shows_a_grid() {
+  given_alias alpha td@alpha.local
+  given_alias bravo td@bravo.local
+  given_remote_service rest-api 7bcc430599999999 202610291259
+  given_remote_service transceiver 96bd878811111111 202610301118
+  given_remote_unit rest-api
+  given_remote_unit transceiver ActiveState=activating SubState=auto-restart
+  run_gw status alpha,bravo transceiver rest-api
+  assert_exit 0
+  assert_equals 'GATEWAY  transceiver          rest-api
+alpha    96bd8788 crash loop  7bcc4305 running
+bravo    96bd8788 crash loop  7bcc4305 running' "$gw_stdout"
+  assert_contains "$gw_stderr" 'Gateway: alpha, bravo'
+  assert_contains "$(ssh_log)" 'td@alpha.local'
+  assert_contains "$(ssh_log)" 'td@bravo.local'
+}
+
+test_status_of_several_gateways_hides_turned_off_services_unless_named() {
+  given_alias alpha td@alpha.local
+  given_remote_service rest-api 7bcc430599999999 202610291259
+  given_remote_service gpio 08dae81a 202603180706
+  given_remote_unit rest-api
+  given_remote_unit gpio ActiveState=inactive SubState=dead UnitFileState=disabled
+  run_gw status alpha,td@bravo.local
+  assert_exit 0
+  assert_equals 'GATEWAY         rest-api
+alpha           7bcc4305 running
+td@bravo.local  7bcc4305 running' "$gw_stdout"
+  assert_contains "$gw_stderr" '1 turned off or not a service, hidden. Show them with: gw status alpha,td@bravo.local --all'
+  run_gw status alpha,td@bravo.local --all
+  assert_contains "$gw_stdout" 'gpio'
+  run_gw status alpha, gpio frontend
+  assert_equals 'GATEWAY  gpio               frontend
+alpha    08dae81a disabled  not installed' "$gw_stdout"
+}
+
+test_status_of_several_gateways_still_shows_the_reachable_ones() {
+  given_alias alpha td@alpha.local
+  given_remote_service rest-api 7bcc430599999999 202610291259
+  given_remote_unit rest-api
+  run_gw status alpha,td@unreachable.local rest-api
+  assert_exit 1
+  assert_equals 'GATEWAY               rest-api
+alpha                 7bcc4305 running
+td@unreachable.local  unreachable' "$gw_stdout"
+  assert_contains "$gw_stderr" 'Cannot reach td@unreachable.local over ssh.'
+}
+
+test_status_of_several_gateways_rejects_an_unknown_one() {
+  given_alias alpha td@alpha.local
+  given_alias bravo td@bravo.local
+  run_gw status alpha,bravoo rest-api
+  assert_exit 2
+  assert_contains "$gw_stderr" 'Not a saved alias or an ssh address: bravoo'
+  assert_contains "$gw_stderr" 'Did you mean: bravo'
+  assert_equals '' "$(ssh_log)"
+}
+
 test_status_formats_how_long_ago_a_service_started() {
   given_alias alpha td@alpha.local
   local service started
@@ -262,6 +320,13 @@ test_ssh_passes_the_exit_code_of_the_remote_command() {
   assert_exit 7
 }
 
+test_ssh_runs_a_quoted_command_with_dots_on_the_session_gateway() {
+  GW_SESSION=td@alpha.local run_gw ssh "echo db.tasks.find"
+  assert_exit 0
+  assert_equals 'db.tasks.find' "$gw_stdout"
+  assert_contains "$(ssh_log)" $'td@alpha.local\techo db.tasks.find'
+}
+
 test_ssh_unreachable_gateway_gives_a_clear_error() {
   run_gw ssh td@unreachable.local
   assert_exit 255
@@ -400,4 +465,12 @@ test_logs_warns_when_a_service_wrote_nothing_the_journal_still_keeps() {
   assert_contains "$(ssh_log)" 'show_logs.sh'
   run_gw logs alpha transceiver
   assert_lacks "$gw_stderr" 'wrote nothing'
+}
+
+test_status_of_several_gateways_watch_refreshes_until_stopped() {
+  given_alias alpha td@alpha.local
+  given_remote_service rest-api 7bcc430599999999 202610291259
+  given_remote_unit rest-api
+  run_gw_watch GATEWAY status alpha,td@bravo.local rest-api
+  assert_contains "$gw_stdout" 'td@bravo.local  7bcc4305 running'
 }

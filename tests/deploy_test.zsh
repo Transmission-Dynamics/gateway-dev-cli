@@ -332,3 +332,67 @@ test_deploy_keeps_the_version_the_deploy_script_shipped() {
   assert_exit 0
   assert_file_equals "$GW_TEST_DIR/jrd/rest-api/version" "$(repo_commit rest-api)-dirty"
 }
+
+test_deploy_builds_with_the_node_from_nvmrc() {
+  given_deploy_setup
+  given_nvm_node 22.23.5
+  print -r -- 22.23.5 > "$HOME/repos/rest-api/.nvmrc"
+  run_gw deploy alpha rest-api transceiver
+  assert_exit 0
+  assert_contains "$gw_stderr" '✓ Building and deploying with Node v22.23.5 (npm run deploy)'
+  assert_contains "$(< "$GW_TEST_DIR/node.log")" $'rest-api\t'"$NVM_DIR/versions/node/v22.23.5/bin/node"
+  assert_lacks "$(grep '^transceiver' "$GW_TEST_DIR/node.log")" v22.23.5
+}
+
+test_deploy_stops_when_the_nvmrc_node_is_not_installed() {
+  given_deploy_setup
+  given_nvm_node 22.23.5
+  print -r -- 99 > "$HOME/repos/rest-api/.nvmrc"
+  run_gw deploy alpha rest-api
+  assert_exit 1
+  assert_contains "$gw_stderr" 'rest-api needs Node 99 from .nvmrc in ~/repos/rest-api, and nvm does not have it.'
+  assert_contains "$gw_stderr" 'nvm install 99'
+  assert_equals '' "$(npm_log)"
+}
+
+test_deploy_without_nvm_warns_and_uses_the_node_on_path() {
+  given_deploy_setup
+  print -r -- 22.23.5 > "$HOME/repos/rest-api/.nvmrc"
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_contains "$gw_stderr" 'rest-api asks for Node 22.23.5 in .nvmrc, but nvm is not installed'
+  assert_contains "$(npm_log)" $'rest-api\trun deploy'
+}
+
+test_deploy_pinned_commit_uses_the_nvmrc_of_that_commit() {
+  given_deploy_setup
+  given_nvm_node 20.1.0
+  print -r -- 20.1.0 > "$HOME/repos/rest-api/.nvmrc"
+  git -C "$HOME/repos/rest-api" add .nvmrc
+  git -C "$HOME/repos/rest-api" commit --quiet --message 'Pin node'
+  print -r -- 99 > "$HOME/repos/rest-api/.nvmrc"
+  run_gw deploy alpha "rest-api@$(repo_commit rest-api)"
+  assert_exit 0
+  assert_contains "$gw_stderr" 'Building and deploying with Node v20.1.0'
+}
+
+test_deploy_follow_restarts_services_that_did_not_restart_then_shows_logs() {
+  given_deploy_setup
+  given_remote_unit rest-api StartedAgo=0
+  given_remote_unit transceiver StartedAgo=3600
+  run_gw deploy alpha rest-api transceiver frontend --follow
+  assert_exit 0
+  assert_equals 'td-transceiver.service' "$(< "$GW_TEST_DIR/restarts.log")"
+  assert_contains "$gw_stderr" 'Restarted transceiver'
+  assert_contains "$(ssh_log | tail -n 1)" 'journalctl -u td-transceiver.service -u td-rest-api.service --since=-5s -f'
+  assert_lacks "$(ssh_log | tail -n 1)" frontend
+}
+
+test_deploy_follow_does_nothing_on_a_dry_run() {
+  given_deploy_setup
+  given_remote_unit rest-api StartedAgo=3600
+  run_gw deploy alpha rest-api --follow --dry-run
+  assert_exit 0
+  assert_missing "$GW_TEST_DIR/restarts.log"
+  assert_equals '' "$(npm_log)"
+}

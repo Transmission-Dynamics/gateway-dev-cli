@@ -11,6 +11,8 @@ without logging in to the gateway over ssh.
   gw does not search the disk.
 - **`gw deploy`** builds the repo as it is on your Mac, current branch with uncommitted changes, by running its
   own `npm run deploy` pointed at the gateway. `rest-api@v1.38.0` deploys an exact commit or tag instead.
+  A repo with an `.nvmrc` is built with that Node from nvm. `--follow` then restarts what did not restart and
+  follows the logs.
 - **Everything else** (`status`, `logs`, `devices`, `health`, `restart`) runs over ssh and prints the result here.
 
 ## 📦 Install
@@ -53,6 +55,7 @@ gw session off                   # stop using alpha in this terminal
 Without a session, name the gateway each time: `gw status jerzy`.
 
 **`gw status`** shows what runs on a gateway: the deployed commit, when and by whom, and whether it is up.
+Name several gateways with commas to compare them side by side: `gw status manta,jerzy,piotr transceiver rest-api`.
 
 ![gw status alpha: rest-api deployed today by Adilet Baimyrza, transceiver deployed 4 days ago and running, frontend in a crash loop](docs/status.svg)
 
@@ -73,7 +76,7 @@ The gateway is an alias or an ssh address. Inside a session you can leave it out
 | Command                             | Does                                                              |
 | ----------------------------------- | ----------------------------------------------------------------- |
 | `gw session <gateway>`              | Use a gateway in this terminal; `gw session off` ends it          |
-| `gw status [gateway]`               | Deployed commit, time, author and state of each service           |
+| `gw status [gateway]`               | Deployed commit, author and state; `a,b` for several gateways     |
 | `gw history [gateway] [service...]` | Recent deploys made with gw: when, which commit, by whom          |
 | `gw devices [gateway]`              | Devices the gateway can connect to, with signal and pending tasks |
 | `gw submodules [gateway]`           | Submodule versions each service was built with                    |
