@@ -295,6 +295,14 @@ test_logs_fall_back_to_journalctl_without_show_logs() {
   assert_contains "$(ssh_log)" 'else exec journalctl -u td-transceiver.service -n 50 -f; fi'
 }
 
+test_logs_use_show_logs_only_where_logfmt_is_installed() {
+  given_alias alpha td@alpha.local
+  given_remote_unit transceiver
+  run_gw logs alpha
+  assert_exit 0
+  assert_contains "$(ssh_log)" 'if [ -x /usr/jrd/scripts/show_logs.sh ] && command -v logfmt >/dev/null 2>&1; then'
+}
+
 test_logs_use_sudo_when_the_journal_is_not_readable() {
   given_alias alpha td@alpha.local
   given_remote_unit transceiver

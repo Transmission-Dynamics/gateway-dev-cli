@@ -39,7 +39,7 @@ cmd_logs() {
   local -a tty=()
   if [[ -t 0 ]]; then tty=(-t); fi
   gw_interactive_ssh "${tty[@]}" "$gw_gateway" \
-    "if [ -x $GW_LOGS_SCRIPT ]; then exec $logs_as_root$GW_LOGS_SCRIPT $options; else exec ${logs_as_root}journalctl $options; fi"
+    "if [ -x $GW_LOGS_SCRIPT ] && command -v logfmt >/dev/null 2>&1; then exec $logs_as_root$GW_LOGS_SCRIPT $options; else exec ${logs_as_root}journalctl $options; fi"
 }
 
 logs_check_services() {
