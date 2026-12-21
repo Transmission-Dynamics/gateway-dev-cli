@@ -80,6 +80,8 @@ shown to the user. A script:
 - may print `progress: <text>` on stderr for the spinner;
 - reads gateway paths only through `${GW_APPS_DIR:-/usr/jrd}`, `${GW_TABLES_DIR:-/media/sdcard/tables}`,
   `${GW_PROC_DIR:-/proc}` and `${GW_MONGO_DB:-remote-transceiver-dev}` so tests can redirect them;
+- never checks which gateway it runs on. Check for what differs (a file, a command, a permission) and fall back,
+  so every gateway that has the same difference works;
 - is POSIX sh, no bashisms. The tests run it with `dash` and check it with `dash -n`.
 
 ## Rules
