@@ -3,9 +3,16 @@ service=$1
 name=$(printf '%s' "$2" | tr '\t\n' '  ')
 dirty=${3:-0}
 deployed_at=${4:-}
+commit=${5:-}
 kept_lines=50
 
 cd "$apps_dir/$service" 2>/dev/null || { echo "No $apps_dir/$service on this host" >&2; exit 1; }
+if [ -n "$commit" ]; then
+  case $(head -n 1 version 2>/dev/null) in
+    "$commit"*) touch version ;;
+    *) printf '%s\n' "$commit" > version || exit 1 ;;
+  esac
+fi
 [ -f version ] || { echo "No version file in $apps_dir/$service" >&2; exit 1; }
 
 {

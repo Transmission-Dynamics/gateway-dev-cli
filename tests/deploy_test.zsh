@@ -305,3 +305,30 @@ test_status_verbose_explains_the_plus() {
   run_gw status alpha --verbose
   assert_contains "$gw_stdout" 'COMMIT+  deployed with uncommitted changes on top of that commit'
 }
+
+test_deploy_records_the_commit_when_the_deploy_script_copies_no_version() {
+  local app=$GW_TEST_DIR/jrd/rest-api commit
+  given_alias alpha td@alpha.local
+  given_repo rest-api
+  given_remote_service rest-api 763c6293 202606191131
+  given_remote_unit rest-api
+  touch "$GW_TEST_DIR/npm-copies-no-version"
+  commit=$(repo_commit rest-api)
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_file_equals "$app/version" "$commit"
+  assert_contains "$(< "$app/.gw-deployed-by")" "commit=$commit"
+  assert_contains "$(< "$app/.gw-deploy-log")" "$commit"
+  assert_contains "$gw_stdout" "${commit[1,8]}"
+  assert_lacks "$gw_stdout" '2026-06-19'
+}
+
+test_deploy_keeps_the_version_the_deploy_script_shipped() {
+  given_alias alpha td@alpha.local
+  given_repo rest-api
+  given_remote_unit rest-api
+  print -r -- '-dirty' > "$GW_TEST_DIR/npm-version-suffix"
+  run_gw deploy alpha rest-api
+  assert_exit 0
+  assert_file_equals "$GW_TEST_DIR/jrd/rest-api/version" "$(repo_commit rest-api)-dirty"
+}

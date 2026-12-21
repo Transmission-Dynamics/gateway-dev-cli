@@ -357,8 +357,8 @@ deploy_record() {
   local service=$1 name REPLY
   gw_person
   name=$REPLY
-  gw_remote "Recording who deployed $service" mark-deployed "$service" "$name" "${deploy_changes[$service]:-0}" "$EPOCHSECONDS" ||
-    gw_warn "Could not record who deployed $service, gw status will show - for it"
+  gw_remote "Recording who deployed $service" mark-deployed "$service" "$name" "${deploy_changes[$service]:-0}" "$EPOCHSECONDS" "${deploy_commits[$service]:-}" ||
+    gw_warn "Could not record the deploy of $service, gw status may show the previous commit"
   (( deploy_claim )) || return 0
   if gw_remote "Claiming $service" claim set "$name" "$EPOCHSECONDS" '' "$deploy_claim_message" "$service"; then
     gw_ok "Claimed ${E[service]}$service${E[reset]}"
