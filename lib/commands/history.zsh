@@ -28,10 +28,10 @@ history_print() {
   local line deployed commit
   local -a fields
   {
-    printf 'DEPLOYED (UTC)\tSERVICE\tCOMMIT\tDEPLOYED BY\n'
+    printf 'DEPLOYED\tSERVICE\tCOMMIT\tDEPLOYED BY\n'
     for line in "$@"; do
       fields=("${(@ps:\t:)line}")
-      TZ=UTC strftime -s deployed '%Y-%m-%d %H:%M' "${fields[1]}"
+      strftime -s deployed '%Y-%m-%d %H:%M' "${fields[1]}"
       commit=${fields[3][1,8]}
       [[ ${fields[5]:-0} == 0 ]] || commit+=+
       printf '%s\t%s\t%s\t%s\n' "$deployed" "${fields[2]}" "$commit" "${fields[4]}"

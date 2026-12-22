@@ -1,0 +1,4 @@
+#!/bin/sh
+for pid; do :; done
+[ -f "$GW_TEST_DIR/rss/$pid" ] || exit 1
+echo " $(cat "$GW_TEST_DIR/rss/$pid")"

@@ -8,9 +8,9 @@ test_status_lists_deployed_services_newest_first() {
 
   run_gw status alpha
   assert_exit 0
-  assert_equals 'SERVICE      COMMIT    DEPLOYED (UTC)    STATE       STARTED
-transceiver  96bd8788  2026-10-30 11:18  crash loop  -
-rest-api     7bcc4305  2026-10-29 12:59  running     20h 05m ago' "$gw_stdout"
+  assert_equals 'SERVICE      COMMIT    DEPLOYED    STATE       STARTED
+transceiver  96bd8788  3d 19h ago  crash loop  -
+rest-api     7bcc4305  4d 17h ago  running     20h 05m ago' "$gw_stdout"
   assert_contains "$gw_stderr" '1 turned off or not a service, hidden. Show them with: gw status alpha --all'
 }
 
@@ -28,9 +28,9 @@ test_status_all_and_named_services_show_hidden_ones() {
   assert_contains "$gw_stderr" '3 turned off or not a service, hidden'
   assert_lacks "$gw_stdout" 'crash loop'
   run_gw status alpha --all
-  assert_contains "$gw_stdout" 'radio-relay  3c3c3c3c  2026-10-01 09:00  off by config  -'
-  assert_contains "$gw_stdout" 'cache        b765d0db  2026-08-20 07:48  not a service  -'
-  assert_contains "$gw_stdout" 'gpio         08dae81a  2026-03-18 07:06  disabled       -'
+  assert_contains "$gw_stdout" 'radio-relay  3c3c3c3c  32d 21h ago   off by config  -'
+  assert_contains "$gw_stdout" 'cache        b765d0db  74d 22h ago   not a service  -'
+  assert_contains "$gw_stdout" 'gpio         08dae81a  229d 23h ago  disabled       -'
   assert_lacks "$gw_stderr" hidden
   run_gw status alpha cache
   assert_contains "$gw_stdout" 'cache    b765d0db'
@@ -140,7 +140,7 @@ test_status_maps_every_systemd_state() {
   for expectation in 'up running' 'finished done' 'oneshot idle' 'off disabled' 'masked disabled' \
     'starting starting' 'stopping stopping' 'stopped stopped' 'crashed crashed' \
     'looping crash loop' 'skipped off by config'; do
-    [[ $gw_stdout =~ "${expectation%% *} +aaaaaaaa +[0-9: -]+ +${expectation#* }" ]] ||
+    [[ $gw_stdout =~ "${expectation%% *} +aaaaaaaa +[0-9dhms ]+ago +${expectation#* }" ]] ||
       fail "expected service ${expectation%% *} to be ${expectation#* }"
   done
 }
@@ -152,7 +152,7 @@ test_status_named_services_include_ones_that_are_not_installed() {
   run_gw status alpha transceiver nosuch
   assert_exit 0
   assert_contains "$gw_stdout" 'transceiver  96bd8788'
-  assert_contains "$gw_stdout" 'nosuch       -         -                 not installed'
+  assert_contains "$gw_stdout" 'nosuch       -         -            not installed'
 }
 
 test_status_all_adds_units_without_a_deployed_commit() {
@@ -163,7 +163,7 @@ test_status_all_adds_units_without_a_deployed_commit() {
   run_gw status alpha
   assert_lacks "$gw_stdout" mongodb
   run_gw status alpha --all
-  assert_contains "$gw_stdout" 'mongodb      -         -                 running'
+  assert_contains "$gw_stdout" 'mongodb      -         -            running'
   run_gw status -a alpha
   assert_contains "$gw_stdout" mongodb
 }

@@ -142,6 +142,9 @@ given_pending_task 51be7c2d04fa download
 
 print -r -- '0.62 0.55 0.48 1/298 41873' > "$GW_TEST_DIR/proc/loadavg"
 print -r -- $'MemTotal:        4000000 kB\nMemFree:          300000 kB\nMemAvailable:     880000 kB' > "$GW_TEST_DIR/proc/meminfo"
+given_gateway_details 52000 yes
+print -r -- MemoryCurrent=184549376 >> "$GW_TEST_DIR/units/td-rest-api.service"
+print -r -- MemoryCurrent=146800640 >> "$GW_TEST_DIR/units/td-transceiver.service"
 export GW_TEST_CPUS=2
 export GW_TEST_SD_TOTAL_KB=64000000 GW_TEST_SD_USED_KB=7680000
 export GW_TEST_ROOT_TOTAL_KB=8000000 GW_TEST_ROOT_USED_KB=3280000

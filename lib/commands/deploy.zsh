@@ -5,7 +5,7 @@ gw_command deploy \
   flag '-n --dry-run' 'Show what would be deployed and change nothing' \
   flag '-v --verbose' 'Stream the full build output instead of a progress line' \
   flag '-y --yes' 'Deploy over services someone else deployed or claimed without asking' \
-  flag '-f --follow' 'Then restart the services that did not restart and follow their logs' \
+  flag '--follow' 'Then restart the services that did not restart and follow their logs' \
   note 'Only the services you list are deployed, in the order of gw link.' \
   note 'Each repo is pointed at the gateway only while its npm run deploy runs; the target' \
   note 'file is put back afterwards, also when the deploy fails or you press Ctrl+C.' \
@@ -278,7 +278,8 @@ deploy_find_others() {
     fields=("${(@ps:\t:)line}")
     (( ${deploy_services[(Ie)${fields[1]}]} )) || continue
     if [[ ${fields[4]} != - && ${fields[4]} != "$me" ]]; then
-      deploy_others+=("${fields[1]} was deployed by ${fields[4]} on ${fields[3]} (${fields[2]})")
+      gw_started_label "${fields[3]}"
+      deploy_others+=("${fields[1]} was deployed by ${fields[4]} $REPLY (${fields[2]})")
     fi
   done
   gw_find_others_claims

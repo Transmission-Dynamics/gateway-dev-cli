@@ -95,7 +95,7 @@ test_deploy_over_others_needs_yes_without_a_terminal() {
   given_deployed_by rest-api 'Piotr Nowak'
   run_gw deploy alpha rest-api
   assert_exit 1
-  assert_contains "$gw_stderr" 'rest-api was deployed by Piotr Nowak on 2026-11-02 10:13 (a1b2c3d4)'
+  assert_contains "$gw_stderr" 'rest-api was deployed by Piotr Nowak 20h 05m ago (a1b2c3d4)'
   assert_contains "$gw_stderr" 'gw deploy alpha rest-api --yes'
   assert_equals '' "$(npm_log)"
   run_gw deploy alpha rest-api --yes

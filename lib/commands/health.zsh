@@ -1,8 +1,9 @@
 gw_command health \
-  summary 'Show CPU, memory and disk use of a gateway' \
+  summary 'Show CPU, memory, disks, temperature and memory per service of a gateway' \
   usage '[gateway]' '' \
   flag '-w --watch' 'Refresh every few seconds until Ctrl+C' \
   note 'Bars turn yellow and then red as CPU, memory or a disk gets close to full.' \
+  note 'Journal says whether the logs are kept on disk or in memory, where they use RAM.' \
   example 'gw health alpha' \
   example 'gw health alpha --watch'
 
@@ -14,9 +15,11 @@ GW_HEALTH_MEMORY_HIGH_PERCENT=70
 GW_HEALTH_MEMORY_CRITICAL_PERCENT=85
 GW_HEALTH_DISK_HIGH_PERCENT=75
 GW_HEALTH_DISK_CRITICAL_PERCENT=90
+GW_HEALTH_TEMPERATURE_HIGH_C=70
+GW_HEALTH_TEMPERATURE_CRITICAL_C=80
 
 typeset -gA health_values=()
-typeset -ga health_disks=()
+typeset -ga health_disks=() health_services=()
 
 cmd_health() {
   gw_parse_arguments health "$@"
@@ -31,7 +34,7 @@ cmd_health() {
 }
 
 health_fetch() {
-  gw_remote "Reading CPU, memory and disks on $gw_gateway" health || return 1
+  gw_remote "Reading resources on $gw_gateway" health || return 1
   health_read "$gw_remote_output"
   gw_read_claims
 }
@@ -45,6 +48,7 @@ health_read() {
   local -a fields
   health_values=()
   health_disks=()
+  health_services=()
   for line in "${(@f)1}"; do
     [[ -n $line ]] || continue
     fields=("${(@ps:\t:)line}")
@@ -53,6 +57,11 @@ health_read() {
       load) health_values[load]=${fields[2]}; health_values[cpus]=${fields[3]} ;;
       memory) health_values[memory_total]=${fields[2]}; health_values[memory_available]=${fields[3]} ;;
       disk) health_disks+=("${(pj:\t:)fields[2,-1]}") ;;
+      tables) health_values[tables]=${fields[2]} ;;
+      journal) health_values[journal]=${fields[2]}; health_values[journal_where]=${fields[3]} ;;
+      temperature) health_values[temperature]=${fields[2]} ;;
+      clock) health_values[clock]=${fields[2]} ;;
+      service) health_services+=("${fields[3]}"$'\t'"${fields[2]}") ;;
     esac
   done
 }
@@ -108,8 +117,66 @@ health_print_system() {
     (( fields[2] > 0 )) || continue
     if [[ ${fields[1]} == / ]]; then label=System; else label='SD card'; fi
     gw_size_label $(( (fields[2] - fields[3]) * 1024 ))
-    health_meter "$label" $(( fields[3] * 100 / fields[2] )) "$REPLY free" \
+    free="$REPLY free"
+    if [[ $label == 'SD card' && -n ${health_values[tables]:-} ]]; then
+      gw_size_label $(( health_values[tables] * 1024 ))
+      free+=", tables $REPLY"
+    fi
+    health_meter "$label" $(( fields[3] * 100 / fields[2] )) "$free" \
       $GW_HEALTH_DISK_HIGH_PERCENT $GW_HEALTH_DISK_CRITICAL_PERCENT
   done
+  health_print_system_details
+  health_print_services
   gw_print_claims
+}
+
+health_line() {
+  print -r -- "  ${(r:9:)1}${2}${3}${C[reset]}${4:+  ${C[muted]}$4${C[reset]}}"
+}
+
+health_print_system_details() {
+  local REPLY
+  local -i celsius
+  if [[ -n ${health_values[journal]:-} ]]; then
+    gw_size_label ${health_values[journal]}
+    if [[ ${health_values[journal_where]} == disk ]]; then
+      health_line Journal '' "$REPLY" 'kept on disk'
+    else
+      health_line Journal '' "$REPLY" 'kept in memory, uses RAM'
+    fi
+  fi
+  if [[ ${health_values[temperature]:-} == <-> ]]; then
+    celsius=$(( (health_values[temperature] + 500) / 1000 ))
+    REPLY=''
+    if (( celsius >= GW_HEALTH_TEMPERATURE_CRITICAL_C )); then
+      REPLY=${C[bad]}
+    elif (( celsius >= GW_HEALTH_TEMPERATURE_HIGH_C )); then
+      REPLY=${C[caution]}
+    fi
+    health_line Temp "$REPLY" "$celsius °C"
+  fi
+  case ${health_values[clock]:-} in
+    yes) health_line Clock '' synced ;;
+    no) health_line Clock "${C[bad]}" 'not synced' 'NTP has not set the time, timestamps may be wrong' ;;
+  esac
+}
+
+health_print_services() {
+  (( ${#health_services} > 0 )) || return 0
+  local entry name REPLY
+  local -a fields
+  local -i width=0 total=$(( ${health_values[memory_total]:-0} * 1024 ))
+  for entry in "${health_services[@]}"; do
+    name=${entry#*$'\t'}
+    (( ${#name} <= width )) || width=${#name}
+  done
+  print
+  health_title 'Memory by service'
+  for entry in ${(On)health_services}; do
+    fields=("${(@ps:\t:)entry}")
+    gw_size_label ${fields[1]}
+    REPLY=${(l:7:)REPLY}
+    (( total == 0 )) || REPLY+="  ${C[muted]}${(l:3:)$(( fields[1] * 100 / total ))}%${C[reset]}"
+    print -r -- "  ${C[service]}${(r:width:)fields[2]}${C[reset]}  $REPLY"
+  done
 }

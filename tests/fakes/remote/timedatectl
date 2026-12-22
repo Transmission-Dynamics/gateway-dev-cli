@@ -1,0 +1,3 @@
+#!/bin/sh
+[ -f "$GW_TEST_DIR/ntp-synced" ] || exit 1
+cat "$GW_TEST_DIR/ntp-synced"

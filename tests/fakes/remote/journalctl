@@ -3,6 +3,11 @@ journal_dir=$GW_TEST_DIR/journal
 unit=''
 [ ! -e "$GW_TEST_DIR/journal-unreadable" ] || [ "${GW_TEST_AS_ROOT:-0}" = 1 ] || { echo 'No journal files were opened due to insufficient permissions.' >&2; exit 1; }
 [ ! -e "$GW_TEST_DIR/journal-unreadable-by-root" ] || exit 1
+if [ "${1:-}" = --disk-usage ]; then
+  [ -f "$GW_TEST_DIR/journal-usage" ] || exit 1
+  echo "Archived and active journals take up $(cat "$GW_TEST_DIR/journal-usage") in the file system."
+  exit 0
+fi
 while [ $# -gt 0 ]; do
   [ "$1" = -u ] && unit=$2
   shift

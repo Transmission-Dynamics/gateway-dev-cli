@@ -9,9 +9,10 @@ test_history_lists_deploys_newest_first() {
   given_alias alpha td@alpha.local
   given_deploy_log rest-api $'1793600000\ta1b2c3d4e5f60718\tPiotr Nowak\t0' $'1793686000\tb2c3d4e5f6071829\tTest User\t3'
   given_deploy_log frontend $'1793650000\tc9d0e1f2a3b4c5d6\tTest User\t0'
-  run_gw history alpha
+  TZ=Europe/Warsaw run_gw history alpha
   assert_exit 0
-  assert_contains "$gw_stdout" 'DEPLOYED (UTC)    SERVICE   COMMIT     DEPLOYED BY'
+  assert_contains "$gw_stdout" 'DEPLOYED          SERVICE   COMMIT     DEPLOYED BY'
+  assert_contains "$gw_stdout" '2026-11-02 07:13  rest-api  a1b2c3d4   Piotr Nowak'
   assert_line_order "$gw_stdout" 'rest-api  b2c3d4e5+  Test User' 'frontend  c9d0e1f2   Test User'
   assert_line_order "$gw_stdout" 'frontend' 'rest-api  a1b2c3d4   Piotr Nowak'
 }

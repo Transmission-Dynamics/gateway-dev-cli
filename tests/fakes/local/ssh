@@ -30,4 +30,4 @@ case "$*" in
     ;;
 esac
 
-PATH="$GW_TEST_FAKES/remote:$PATH" GW_APPS_DIR="$GW_TEST_DIR/jrd" GW_TABLES_DIR="$GW_TEST_DIR/tables" GW_PROC_DIR="$GW_TEST_DIR/proc" dash -c "$*"
+PATH="$GW_TEST_FAKES/remote:$PATH" GW_APPS_DIR="$GW_TEST_DIR/jrd" GW_TABLES_DIR="$GW_TEST_DIR/tables" GW_PROC_DIR="$GW_TEST_DIR/proc" GW_SYS_DIR="$GW_TEST_DIR/sys" GW_LOG_DIR="$GW_TEST_DIR/log" dash -c "$*"

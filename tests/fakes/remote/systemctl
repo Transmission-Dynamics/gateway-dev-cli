@@ -17,6 +17,12 @@ case $action in
       echo
     done
     ;;
+  list-units)
+    for unit in "$units_dir"/td-*.service; do
+      [ -f "$unit" ] && grep -qx 'ActiveState=active' "$unit" && echo "$(basename "$unit") loaded active running"
+    done
+    true
+    ;;
   list-unit-files)
     for unit in "$units_dir"/td-*.service; do
       [ -f "$unit" ] && echo "$(basename "$unit") enabled"

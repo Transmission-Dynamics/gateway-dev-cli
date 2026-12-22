@@ -63,7 +63,8 @@ Name several gateways with commas to compare them side by side: `gw status manta
 
 ![gw devices alpha: five devices with signal, last seen and pending tasks](docs/devices.svg)
 
-**`gw health`** shows CPU, memory and disks at a glance.
+**`gw health`** shows CPU, memory and disks at a glance, then the journal, temperature, clock sync and memory per
+service.
 
 ![gw health alpha: CPU, memory, SD card and system disk as bars, memory at 78% in yellow](docs/health.svg)
 
@@ -80,7 +81,7 @@ The gateway is an alias or an ssh address. Inside a session you can leave it out
 | `gw history [gateway] [service...]` | Recent deploys made with gw: when, which commit, by whom          |
 | `gw devices [gateway]`              | Devices the gateway can connect to, with signal and pending tasks |
 | `gw submodules [gateway]`           | Submodule versions each service was built with                    |
-| `gw health [gateway]`               | CPU, memory and disk use as bars; `--watch` keeps it live         |
+| `gw health [gateway]`               | CPU, memory, disks, temperature, memory per service; `--watch`    |
 | `gw logs [gateway] [service...]`    | Follow the logs of any service; `--since 10m`, `--no-follow`      |
 | `gw deploy [gateway] <service>...`  | Deploy your working copy, or `service@tag` for an exact commit    |
 | `gw pull [gateway] <service>...`    | Install the CI build from AWS; `service@stable` for the prod one  |

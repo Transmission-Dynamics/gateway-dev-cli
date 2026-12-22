@@ -268,3 +268,11 @@ nvm() {
 }
 NVM
 }
+
+given_gateway_details() {
+  mkdir -p "$GW_TEST_DIR/sys/class/thermal/thermal_zone0"
+  print -r -- "${1:-57000}" > "$GW_TEST_DIR/sys/class/thermal/thermal_zone0/temp"
+  print -r -- "${2:-yes}" > "$GW_TEST_DIR/ntp-synced"
+  print -r -- 70.9M > "$GW_TEST_DIR/journal-usage"
+  print -r -- 1101716 > "$GW_TEST_DIR/tables-kb"
+}

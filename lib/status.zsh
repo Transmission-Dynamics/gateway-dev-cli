@@ -15,7 +15,6 @@ GW_STATES=(
   'not installed'  'neither files nor a unit on the gateway (only for services asked for by name)'
 )
 
-typeset -g gw_status_today=''
 typeset -gi gw_status_hidden=0 gw_status_hide_inactive=0
 typeset -g gw_status_output=''
 typeset -ga gw_status_columns=()
@@ -34,7 +33,7 @@ gw_style_status_cell() {
   case ${gw_status_columns[column]} in
     SERVICE) REPLY=${C[service]} ;;
     COMMIT) REPLY=${C[commit]} ;;
-    'DEPLOYED (UTC)') if [[ $cell == $gw_status_today* ]]; then REPLY=${C[bold]}${C[green]}; else REPLY=${C[muted]}; fi ;;
+    DEPLOYED) if [[ $cell == *s\ ago || $cell == *m\ ago ]]; then REPLY=${C[bold]}${C[green]}; else REPLY=${C[muted]}; fi ;;
     'DEPLOYED BY') REPLY=${C[person]} ;;
     STATE) gw_state_color "$cell" ;;
     STARTED) REPLY=${C[muted]} ;;
@@ -85,14 +84,15 @@ gw_print_status() {
     rows+=("$line")
   done
   (( ${#rows} > 0 )) || return 0
-  gw_status_columns=(SERVICE COMMIT 'DEPLOYED (UTC)')
+  gw_status_columns=(SERVICE COMMIT DEPLOYED)
   (( ! with_person )) || gw_status_columns+=('DEPLOYED BY')
   gw_status_columns+=(STATE STARTED)
-  gw_status_today=$(date -u '+%Y-%m-%d')
   {
     print -r -- "${(pj:\t:)gw_status_columns}"
     for line in "${rows[@]}"; do
       fields=("${(@ps:\t:)line}")
+      gw_started_label "${fields[3]}"
+      fields[3]=$REPLY
       gw_started_label "${fields[6]}"
       if (( with_person )); then
         printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${fields[1,5][@]}" "$REPLY"

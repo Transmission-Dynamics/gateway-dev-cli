@@ -1,0 +1,4 @@
+#!/bin/sh
+[ -f "$GW_TEST_DIR/tables-kb" ] || exit 1
+for dir; do :; done
+printf '%s\t%s\n' "$(cat "$GW_TEST_DIR/tables-kb")" "$dir"

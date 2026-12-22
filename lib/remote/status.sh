@@ -59,6 +59,7 @@ states=$(
 )
 
 uptime=$(cut -d. -f1 "$proc_dir/uptime")
+now=$(date -u +%s)
 total=$#
 checked=0
 for service in "$@"; do
@@ -69,7 +70,8 @@ for service in "$@"; do
   if [ -f "$service/version" ]; then
     commit=$(cut -c1-8 "$service/version")
     deployed_epoch=$(stat -c %Y "$service/version")
-    deployed=$(date -u -d "@$deployed_epoch" '+%Y-%m-%d %H:%M')
+    deployed=$((now - deployed_epoch))
+    [ "$deployed" -ge 0 ] || deployed=0
     record="$service/.gw-deployed-by"
     if [ -f "$record" ] &&
       [ "$(sed -n 's/^commit=//p' "$record")" = "$(head -n 1 "$service/version")" ] &&
